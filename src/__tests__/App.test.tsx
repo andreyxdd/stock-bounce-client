@@ -138,7 +138,10 @@ describe('StockBounce US all-time-high screen', () => {
   it('renders every contracted field and switches independent top-20 lists without another request', async () => {
     render(<App />);
 
-    const table = await screen.findByRole('table', {
+    expect(screen.queryByText(/Proudly created by/i)).toBeNull();
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+
+    const table = await screen.findByRole('grid', {
       name: 'Whole Market top 20',
     });
     expect(getBounceResults).toHaveBeenCalledTimes(1);
@@ -175,12 +178,12 @@ describe('StockBounce US all-time-high screen', () => {
     const macdTab = screen.getByRole('tab', { name: 'MACD History' });
     fireEvent.click(macdTab);
 
-    const macdTable = await screen.findByRole('table', {
+    const macdTable = await screen.findByRole('grid', {
       name: 'MACD History top 20',
     });
     expect(within(macdTable).getByText('OLD')).toBeVisible();
     expect(
-      screen.queryByRole('table', { name: 'Whole Market top 20' })
+      screen.queryByRole('grid', { name: 'Whole Market top 20' })
     ).toBeNull();
     expect(
       screen.getByText(
@@ -210,7 +213,7 @@ describe('StockBounce US all-time-high screen', () => {
     getBounceResults.mockResolvedValue(positiveCoverage);
     render(<App />);
 
-    await screen.findByRole('table', { name: 'Whole Market top 20' });
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
     expect(screen.getByText(/4 exclusions/i)).toBeVisible();
     expect(
       screen.getByText(
@@ -243,7 +246,7 @@ describe('StockBounce US all-time-high screen', () => {
       });
     render(<App />);
 
-    await screen.findByRole('table', { name: 'Whole Market top 20' });
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
     expect(getDates).toHaveBeenNthCalledWith(1, { limit: 500 });
     expect(getDates).toHaveBeenNthCalledWith(2, {
       cursor: 'opaque-page-2',
@@ -256,7 +259,7 @@ describe('StockBounce US all-time-high screen', () => {
 
   it('supports keyboard tabs, labeled date and lookback controls, and bounded lookbacks', async () => {
     render(<App />);
-    await screen.findByRole('table', { name: 'Whole Market top 20' });
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
 
     const wholeTab = screen.getByRole('tab', { name: 'Whole Market' });
     wholeTab.focus();
@@ -357,7 +360,7 @@ describe('StockBounce US all-time-high screen', () => {
 
   it('commits lookback edits on Enter instead of requesting per keystroke', async () => {
     render(<App />);
-    await screen.findByRole('table', { name: 'Whole Market top 20' });
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
     const lookback = screen.getByLabelText('Lookback (trading sessions)');
 
     fireEvent.change(lookback, { target: { value: '1' } });
@@ -391,7 +394,7 @@ describe('StockBounce US all-time-high screen', () => {
       },
     });
     render(<App />);
-    await screen.findByRole('table', { name: 'Whole Market top 20' });
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
 
     fireEvent.change(screen.getByLabelText('US trading session'), {
       target: { value: '2026-10-25' },
@@ -446,7 +449,7 @@ describe('StockBounce US all-time-high screen', () => {
       });
       render(<App />);
 
-      await screen.findByRole('table', { name: 'Whole Market top 20' });
+      await screen.findByRole('grid', { name: 'Whole Market top 20' });
       expect(
         Boolean(
           screen.queryByText(/reconstructed membership may be incomplete/i)
@@ -483,7 +486,7 @@ describe('StockBounce US all-time-high screen', () => {
     ).toBeNull();
 
     pending.resolve(results);
-    await screen.findByRole('table', { name: 'Whole Market top 20' });
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
     expect(lookback).toHaveFocus();
   });
 });

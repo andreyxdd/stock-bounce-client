@@ -1,20 +1,14 @@
 import { MemoryRouter as Router, Routes, Route } from 'react-router-dom';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from 'react-query';
+import appTheme from '../config/theme';
 import Layout from './components/Layout';
 import DataTable from './components/DataTable';
 import './App.css';
 
-const theme = createTheme({
-  palette: {
-    primary: { main: '#2C5F2D' },
-    secondary: { main: '#97BC62FF' },
-  },
-});
-
 const MainComponent = () => {
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={appTheme}>
       <Layout>
         <DataTable />
       </Layout>

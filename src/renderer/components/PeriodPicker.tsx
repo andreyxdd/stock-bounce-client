@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box';
+import FormHelperText from '@mui/material/FormHelperText';
+import TextField from '@mui/material/TextField';
 import { useEffect, useState } from 'react';
 import useDates from '../hooks/useDates';
 import useStore from '../hooks/useStore';
@@ -24,8 +27,8 @@ const PeriodPicker = () => {
   }, [lookback]);
 
   const commitLookback = () => {
-    if (draftValue !== lookback)
-      useStore.setState({ lookback: Number(draftLookback) });
+    if (isValid && draftValue !== lookback)
+      useStore.setState({ lookback: draftValue });
   };
 
   let lookbackHint = 'Select a session first';
@@ -36,41 +39,42 @@ const PeriodPicker = () => {
         : `1–${maxLookback} sessions have complete coverage`;
   }
 
+  const showRangeError = Boolean(!isValid && maxLookback);
+
   return (
-    <div className="control-group">
-      <label htmlFor="lookback-input">
-        Lookback (trading sessions)
-        <input
-          id="lookback-input"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={maxLookback}
-          step={1}
-          value={draftLookback}
-          disabled={!selectedSession || maxLookback === 0}
-          aria-invalid={!isValid}
-          aria-describedby={
-            !isValid && maxLookback
-              ? 'lookback-hint lookback-error'
-              : 'lookback-hint'
-          }
-          onChange={(event) => setDraftLookback(event.target.value)}
-          onBlur={commitLookback}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') commitLookback();
-          }}
-        />
-      </label>
-      <span id="lookback-hint" className="control-hint">
-        {lookbackHint}
-      </span>
-      {!isValid && maxLookback ? (
-        <span id="lookback-error" className="control-error" role="alert">
+    <Box>
+      <TextField
+        id="lookback-input"
+        label="Lookback (trading sessions)"
+        size="small"
+        fullWidth
+        type="number"
+        value={draftLookback}
+        disabled={!selectedSession || maxLookback === 0}
+        error={showRangeError}
+        inputProps={{
+          min: 1,
+          max: maxLookback,
+          step: 1,
+          inputMode: 'numeric',
+          'aria-invalid': showRangeError,
+          'aria-describedby': showRangeError
+            ? 'lookback-hint lookback-error'
+            : 'lookback-hint',
+        }}
+        onChange={(event) => setDraftLookback(event.target.value)}
+        onBlur={commitLookback}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') commitLookback();
+        }}
+      />
+      <FormHelperText id="lookback-hint">{lookbackHint}</FormHelperText>
+      {showRangeError ? (
+        <FormHelperText id="lookback-error" error role="alert">
           Lookback must be between 1 and {maxLookback}.
-        </span>
+        </FormHelperText>
       ) : null}
-    </div>
+    </Box>
   );
 };
 

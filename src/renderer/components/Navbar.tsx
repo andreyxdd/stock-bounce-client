@@ -1,16 +1,31 @@
+import ShowChartIcon from '@mui/icons-material/ShowChart';
+import { AppBar, Box, IconButton, Toolbar, Typography } from '@mui/material';
+
 const Navbar = () => {
   return (
-    <header className="app-bar">
-      <div className="app-bar__inner">
-        <span className="brand-mark" aria-hidden="true">
-          SB
-        </span>
-        <div>
-          <div className="brand-name">StockBounce</div>
-          <div className="brand-market">US · NYSE / NASDAQ</div>
-        </div>
-      </div>
-    </header>
+    <Box sx={{ flexGrow: 1 }}>
+      <AppBar position="static" color="primary">
+        <Toolbar>
+          <IconButton
+            size="large"
+            edge="start"
+            color="inherit"
+            aria-label="StockBounce"
+            sx={{ mr: 2 }}
+          >
+            <ShowChartIcon sx={{ color: 'secondary.main' }} />
+          </IconButton>
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="h6" component="div">
+              StockBounce
+            </Typography>
+            <Typography variant="caption" sx={{ color: 'secondary.light' }}>
+              US · NYSE / NASDAQ
+            </Typography>
+          </Box>
+        </Toolbar>
+      </AppBar>
+    </Box>
   );
 };
 

@@ -1,3 +1,5 @@
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import { KeyboardEvent } from 'react';
 import { Universe } from '../../types';
 import useStore from '../hooks/useStore';
@@ -9,47 +11,53 @@ const tabs: Array<{ key: Universe; label: string }> = [
 
 const UniverseTabs = () => {
   const activeUniverse = useStore((state) => state.activeUniverse);
+  const activeIndex = tabs.findIndex((tab) => tab.key === activeUniverse);
+  const value = activeIndex < 0 ? 0 : activeIndex;
 
-  const selectTab = (universe: Universe, focus = false) => {
-    useStore.setState({ activeUniverse: universe });
-    if (focus) document.getElementById(`${universe}-tab`)?.focus();
+  const selectTab = (nextIndex: number, focus = false) => {
+    useStore.setState({ activeUniverse: tabs[nextIndex].key });
+    if (focus) document.getElementById(`${tabs[nextIndex].key}-tab`)?.focus();
   };
 
-  const handleKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    index: number
-  ) => {
+  const handleKeyDown = (event: KeyboardEvent) => {
     let nextIndex: number | undefined;
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    if (event.key === 'ArrowRight') nextIndex = (value + 1) % tabs.length;
     if (event.key === 'ArrowLeft')
-      nextIndex = (index - 1 + tabs.length) % tabs.length;
+      nextIndex = (value - 1 + tabs.length) % tabs.length;
     if (event.key === 'Home') nextIndex = 0;
     if (event.key === 'End') nextIndex = tabs.length - 1;
     if (nextIndex === undefined) return;
     event.preventDefault();
-    selectTab(tabs[nextIndex].key, true);
+    selectTab(nextIndex, true);
   };
 
   return (
-    <div className="universe-tabs" role="tablist" aria-label="Bounce universe">
-      {tabs.map((tab, index) => (
-        <button
+    <Tabs
+      className="universe-tabs"
+      value={value}
+      onChange={(_event, nextIndex: number) => {
+        selectTab(nextIndex);
+      }}
+      onKeyDown={handleKeyDown}
+      aria-label="Bounce universe"
+      indicatorColor="secondary"
+      textColor="inherit"
+    >
+      {tabs.map((tab) => (
+        <Tab
           key={tab.key}
           id={`${tab.key}-tab`}
-          type="button"
-          role="tab"
           aria-label={tab.label}
-          aria-selected={activeUniverse === tab.key}
           aria-controls={`${tab.key}-panel`}
-          tabIndex={activeUniverse === tab.key ? 0 : -1}
-          onClick={() => selectTab(tab.key)}
-          onKeyDown={(event) => handleKeyDown(event, index)}
-        >
-          {tab.label}
-          <span className="tab-limit">Top 20</span>
-        </button>
+          label={
+            <>
+              {tab.label}
+              <span className="tab-limit">Top 20</span>
+            </>
+          }
+        />
       ))}
-    </div>
+    </Tabs>
   );
 };
 

@@ -1,3 +1,7 @@
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Skeleton from '@mui/material/Skeleton';
+import Typography from '@mui/material/Typography';
 import { ReactNode } from 'react';
 import { ICoverage, Universe } from '../../../types';
 import useBounce from '../../hooks/useBounce';
@@ -33,16 +37,23 @@ const Coverage = ({ coverage }: { coverage: ICoverage }) => {
     : 'Exact historical coverage.';
 
   return (
-    <div
-      className={`coverage coverage--${coverage.status}`}
+    <Alert
+      severity={coverage.status === 'degraded' ? 'warning' : 'info'}
       role="note"
       aria-label={`${coverage.status} coverage details`}
+      sx={{ mb: 2 }}
     >
       <strong>{coverageLabel}</strong>
-      <span>Provenance: {coverage.universe_provenance}</span>
-      <span>{coverage.exclusions_count} exclusions.</span>
-      <span>{getUnseededLabel(coverage.unseeded_count)}</span>
-    </div>
+      <Box component="span" sx={{ display: 'block', mt: 0.5, fontSize: 12 }}>
+        Provenance: {coverage.universe_provenance}
+      </Box>
+      <Box component="span" sx={{ display: 'block', fontSize: 12 }}>
+        {coverage.exclusions_count} exclusions.
+      </Box>
+      <Box component="span" sx={{ display: 'block', fontSize: 12 }}>
+        {getUnseededLabel(coverage.unseeded_count)}
+      </Box>
+    </Alert>
   );
 };
 
@@ -60,25 +71,32 @@ function DataTable() {
   if (hasValidInputs) {
     if (isLoading) {
       content = (
-        <div
-          className="state-panel"
+        <Alert
+          severity="info"
           role="status"
           aria-label="Loading Whole Market and MACD History results"
         >
-          <span className="loading-line" aria-hidden="true" />
+          <Skeleton
+            variant="rectangular"
+            width={160}
+            height={5}
+            sx={{ mb: 2 }}
+          />
           Loading both top-20 lists…
-        </div>
+        </Alert>
       );
     } else if (isError) {
       content = (
-        <div className="state-panel state-panel--error" role="alert">
+        <Alert severity="error" role="alert">
           <strong>{error?.code}</strong>
-          <p>{error?.message}</p>
-        </div>
+          <Typography component="p" sx={{ m: 0, mt: 1 }}>
+            {error?.message}
+          </Typography>
+        </Alert>
       );
     } else if (data) {
       content = (Object.keys(labels) as Universe[]).map((universe) => (
-        <div
+        <Box
           key={universe}
           id={`${universe}-panel`}
           role="tabpanel"
@@ -86,37 +104,48 @@ function DataTable() {
           hidden={activeUniverse !== universe}
           tabIndex={0}
         >
-          <div className="panel-heading">
-            <h2>{labels[universe]}</h2>
-            <span>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              mb: 1.5,
+              gap: 2,
+            }}
+          >
+            <Typography variant="h6" component="h2" sx={{ m: 0, fontSize: 18 }}>
+              {labels[universe]}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
               {data.date} · {data.lookback}-session lookback
-            </span>
-          </div>
+            </Typography>
+          </Box>
           <Coverage coverage={data[universe].coverage} />
           {data[universe].rows.length > 0 ? (
             <Table data={data[universe]} label={labels[universe]} />
           ) : (
-            <div className="state-panel" role="status">
+            <Alert severity="info" role="status">
               No {labels[universe]} stocks qualified for this session and
               lookback. Try another supported combination.
-            </div>
+            </Alert>
           )}
-        </div>
+        </Box>
       ));
     }
   }
 
   return (
-    <section
+    <Box
+      component="section"
       className="results-section"
       aria-label="All-time-high bounce results"
     >
-      <div className="sr-only" aria-live="polite" aria-atomic="true">
+      <Box className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
-      </div>
+      </Box>
       <UniverseTabs />
       {content}
-    </section>
+    </Box>
   );
 }
 

@@ -95,42 +95,52 @@ function DataTable() {
         </Alert>
       );
     } else if (data) {
-      content = (Object.keys(labels) as Universe[]).map((universe) => (
-        <Box
-          key={universe}
-          id={`${universe}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${universe}-tab`}
-          hidden={activeUniverse !== universe}
-          tabIndex={0}
-        >
+      content = (Object.keys(labels) as Universe[]).map((universe) => {
+        const isActive = activeUniverse === universe;
+        const universeData = data[universe];
+
+        return (
           <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'baseline',
-              justifyContent: 'space-between',
-              mb: 1.5,
-              gap: 2,
-            }}
+            key={universe}
+            id={`${universe}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${universe}-tab`}
+            hidden={!isActive}
+            tabIndex={isActive ? 0 : -1}
           >
-            <Typography variant="h6" component="h2" sx={{ m: 0, fontSize: 18 }}>
-              {labels[universe]}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {data.date} · {data.lookback}-session lookback
-            </Typography>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                mb: 1.5,
+                gap: 2,
+              }}
+            >
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{ m: 0, fontSize: 18 }}
+              >
+                {labels[universe]}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {data.date} · {data.lookback}-session lookback
+              </Typography>
+            </Box>
+            <Coverage coverage={universeData.coverage} />
+            {isActive && universeData.rows.length > 0 ? (
+              <Table data={universeData} label={labels[universe]} />
+            ) : null}
+            {isActive && universeData.rows.length === 0 ? (
+              <Alert severity="info" role="status">
+                No {labels[universe]} stocks qualified for this session and
+                lookback. Try another supported combination.
+              </Alert>
+            ) : null}
           </Box>
-          <Coverage coverage={data[universe].coverage} />
-          {data[universe].rows.length > 0 ? (
-            <Table data={data[universe]} label={labels[universe]} />
-          ) : (
-            <Alert severity="info" role="status">
-              No {labels[universe]} stocks qualified for this session and
-              lookback. Try another supported combination.
-            </Alert>
-          )}
-        </Box>
-      ));
+        );
+      });
     }
   }
 

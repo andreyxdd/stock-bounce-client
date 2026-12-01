@@ -81,6 +81,12 @@ body {
   border: 0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .MuiSkeleton-root {
+    animation: none;
+  }
+}
+
 @media (max-width: 700px) {
   .filters {
     grid-template-columns: minmax(0, 1fr);

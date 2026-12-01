@@ -1,0 +1,77 @@
+{
+  "schema_version": 2,
+  "source": "andx-execute-and-review",
+  "plan": ".andx/plans/bounce-ftm-ui-parity.plan.md",
+  "target_branch": "main",
+  "base_sha": "9e339f3d8fc206675bc3d53a8f781349b792c38d",
+  "head_sha": "f3f7a221346032d9e86bdbb1c83709f1519c9a07",
+  "review_head_sha": "c35148e055ac71256ee8e63fa1c33ee6d2f57949",
+  "reviewed_at": "2026-12-01T12:31:32.263Z",
+  "verdict": "PASS",
+  "secrets_scan": "NOT_RUN",
+  "findings": [
+    {
+      "id": "navbar-tsx-appbar-exposes-a-focusable-iconbutton-with",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/Navbar.tsx",
+      "finding": "AppBar exposes a focusable IconButton with aria-label but no action (decorative brand control adds an extra tab stop).",
+      "reviewers": [
+        "a11y"
+      ]
+    },
+    {
+      "id": "app-css-global-prefers-reduced-motion-guard-for",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/App.css",
+      "finding": "Global prefers-reduced-motion guard for loading UI was removed; MUI Skeleton may still animate for vestibular-sensitive users.",
+      "reviewers": [
+        "a11y"
+      ]
+    },
+    {
+      "id": "index-tsx-both-universe-tabpanels-stay-mounted-with",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/index.tsx:98",
+      "finding": "Both universe tabpanels stay mounted with full DataGrid instances while hidden; upgrading from native tables doubles MUI X render/subscription work on every results load (consider mounting only activeUniverse while keeping cached query data).",
+      "reviewers": [
+        "react"
+      ]
+    },
+    {
+      "id": "layout-tsx-primary-content-no-longer-uses-a",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/Layout.tsx",
+      "finding": "Primary content no longer uses a main landmark; filters region lost aria-label Result filters.",
+      "reviewers": [
+        "a11y"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "table-tsx-disablevirtualization-opts-out-of-datagrid-row",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/Table.tsx:104",
+      "finding": "disableVirtualization opts out of DataGrid row windowing; acceptable for 20 rows but fixes layout cost if row counts grow.",
+      "reviewers": [
+        "react"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "table-tsx-inline-getrowid-allocates-a-new-function",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/Table.tsx:102",
+      "finding": "Inline getRowId allocates a new function each Table render; hoist to module scope for a stable prop reference.",
+      "reviewers": [
+        "react"
+      ],
+      "resolution": "deferred"
+    }
+  ]
+}

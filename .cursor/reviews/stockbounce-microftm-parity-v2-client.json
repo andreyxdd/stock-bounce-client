@@ -1,0 +1,98 @@
+{
+  "schema_version": 2,
+  "source": "andx-execute-and-review",
+  "plan": ".andx/plans/stockbounce-microftm-parity-v2-client.plan.md",
+  "target_branch": "main",
+  "base_sha": "541a65e52d6a3df177069e490113fac7f2963cd6",
+  "head_sha": "11320f8d494e39f38030ac4442305d688c2ab144",
+  "review_head_sha": "0873e0379fa2267a7c80d600591dd4b2d417a7f6",
+  "reviewed_at": "2026-12-02T03:40:11.062Z",
+  "verdict": "PASS",
+  "secrets_scan": "NOT_RUN",
+  "findings": [
+    {
+      "id": "table-tsx-rows-visiblerows-with-internal-pagination-no",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/Table.tsx:192",
+      "finding": "`rows={visibleRows}` with internal pagination; no page reset when search/filter shrinks row count. On page 2+, filter can land on empty page (blank grid, footer wrong).",
+      "reviewers": [
+        "bugbot"
+      ]
+    },
+    {
+      "id": "index-tsx-mount-gate-is-activerows-length-0",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/index.tsx:153",
+      "finding": "Mount gate is `activeRows.length > 0`, not filtered count. Active search with zero matches keeps Table mounted with empty DataGrid — no \"no matches\" feedback.",
+      "reviewers": [
+        "bugbot"
+      ]
+    },
+    {
+      "id": "index-tsx-empty-copy-always-no-stocks-qualified",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/index.tsx:160",
+      "finding": "Empty copy always \"No … stocks **qualified**\" even when `viewMode === 'all'` — wrong message for All stocks / candidates-empty cases.",
+      "reviewers": [
+        "bugbot"
+      ]
+    },
+    {
+      "id": "table-tsx-controlled-page-only-resets-in-handleapplyquery",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/Table.tsx",
+      "finding": "Controlled `page` only resets in `handleApplyQuery`; toggling Qualified/All or replacing `rows` can leave `page` past the last page and show an empty grid with no auto-clamp.",
+      "reviewers": [
+        "bugbot"
+      ]
+    },
+    {
+      "id": "index-tsx-one-shared-viewmode-for-both-universes",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/index.tsx:135",
+      "finding": "One shared `viewMode` for both universes + toggle duplicated in each tabpanel DOM (hidden panel). Works but shared mode may surprise (MACD All after Whole Market All).",
+      "reviewers": [
+        "bugbot"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "table-tsx-inline-array-literal-rowsperpageoptions-10-allocates",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/Table.tsx:196",
+      "finding": "Inline array literal `rowsPerPageOptions={[10]}` allocates new reference on every render (including every `searchInput` keystroke); hoist to module-level constant alongside `baseColumns`/`allColumns` (rerender-memo-with-default-value).",
+      "reviewers": [
+        "react"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "table-tsx-all-stocks-uses-data-candidates-data",
+      "status": "confirmed",
+      "severity": "high",
+      "location": "src/renderer/components/DataTable/Table.tsx:129",
+      "finding": "`\"All stocks\"` uses `data.candidates ?? data.rows`; if API omits `candidates`, qualified `rows` still feed grid **with** Qualifies column (`allColumns` when `showAll`). `qualifies`/`failed_checks` absent → every row reads as non-qualifying (`No` chip). Misleading vs real candidate payload.",
+      "reviewers": [
+        "bugbot"
+      ],
+      "resolution": "fixed"
+    },
+    {
+      "id": "index-tsx-same-universedata-candidates-universedata-rows-if",
+      "status": "confirmed",
+      "severity": "high",
+      "location": "src/renderer/components/DataTable/index.tsx:105",
+      "finding": "Same `universeData.candidates ?? universeData.rows`. If backend sends `candidates: []`, `??` does **not** fall back; `activeRows` empty while `rows` may still have data → empty-state alert + no table in All mode.",
+      "reviewers": [
+        "bugbot"
+      ],
+      "resolution": "fixed"
+    }
+  ]
+}

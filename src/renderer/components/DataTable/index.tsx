@@ -1,10 +1,10 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Skeleton from '@mui/material/Skeleton';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { ReactNode, useState } from 'react';
+import SkeletonLoader from 'tiny-skeleton-loader-react';
 import { ICoverage, Universe } from '../../../types';
 import useBounce from '../../hooks/useBounce';
 import useStore from '../../hooks/useStore';
@@ -62,39 +62,33 @@ const Coverage = ({ coverage }: { coverage: ICoverage }) => {
 
 function DataTable() {
   const activeUniverse = useStore((state) => state.activeUniverse);
+  const selectedDate = useStore((state) => state.selectedDate);
+  const lookback = useStore((state) => state.lookback);
   const [viewModeByUniverse, setViewModeByUniverse] = useState<
     Record<Universe, ViewMode>
   >({
     whole_market: 'qualified',
     macd_history: 'qualified',
   });
-  const { data, isLoading, isError, error, isSuccess, hasValidInputs } =
-    useBounce();
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    isSuccess,
+    hasValidInputs,
+  } = useBounce();
+  const isBusy = isLoading || isFetching;
   let announcement = '';
-  if (isLoading) announcement = 'Loading Whole Market and MACD History results';
+  if (isBusy) announcement = 'Loading Whole Market and MACD History results';
   else if (isError) announcement = `Results error: ${error?.code}`;
   else if (isSuccess)
     announcement = 'Whole Market and MACD History results loaded';
 
   let content: ReactNode = null;
   if (hasValidInputs) {
-    if (isLoading) {
-      content = (
-        <Alert
-          severity="info"
-          role="status"
-          aria-label="Loading Whole Market and MACD History results"
-        >
-          <Skeleton
-            variant="rectangular"
-            width={160}
-            height={5}
-            sx={{ mb: 2 }}
-          />
-          Loading both top-20 lists…
-        </Alert>
-      );
-    } else if (isError) {
+    if (isError) {
       content = (
         <Alert severity="error" role="alert">
           <strong>{error?.code}</strong>
@@ -103,20 +97,18 @@ function DataTable() {
           </Typography>
         </Alert>
       );
-    } else if (data) {
+    } else {
       content = (Object.keys(labels) as Universe[]).map((universe) => {
         const isActive = activeUniverse === universe;
-        const universeData = data[universe];
+        const universeData = data?.[universe];
         const viewMode = viewModeByUniverse[universe];
         const showAll = viewMode === 'all';
+        const candidates = universeData?.candidates;
         const hasCandidates =
-          Array.isArray(universeData.candidates) &&
-          universeData.candidates.length > 0;
+          Array.isArray(candidates) && candidates.length > 0;
         const useCandidates = showAll && hasCandidates;
         const activeRows =
-          useCandidates && universeData.candidates
-            ? universeData.candidates
-            : universeData.rows;
+          useCandidates && candidates ? candidates : universeData?.rows ?? [];
 
         return (
           <Box
@@ -164,18 +156,36 @@ function DataTable() {
                 </ToggleButtonGroup>
               </Box>
               <Typography variant="body2" color="text.secondary">
-                {data.date} · {data.lookback}-session lookback
+                {data?.date ?? selectedDate} · {data?.lookback ?? lookback}
+                -session lookback
               </Typography>
             </Box>
-            <Coverage coverage={universeData.coverage} />
-            {isActive && activeRows.length > 0 ? (
+            {universeData?.coverage ? (
+              <Coverage coverage={universeData.coverage} />
+            ) : null}
+            {isActive && isBusy ? (
+              <div
+                role="status"
+                aria-label="Loading Whole Market and MACD History results"
+                style={{ width: '100%', minHeight: 630, position: 'relative' }}
+              >
+                <SkeletonLoader
+                  style={{
+                    width: '100%',
+                    minHeight: 630,
+                    position: 'absolute',
+                  }}
+                />
+              </div>
+            ) : null}
+            {isActive && !isBusy && universeData && activeRows.length > 0 ? (
               <Table
                 rows={activeRows}
                 label={labels[universe]}
                 showQualifies={useCandidates}
               />
             ) : null}
-            {isActive && activeRows.length === 0 ? (
+            {isActive && !isBusy && universeData && activeRows.length === 0 ? (
               <Alert severity="info" role="status">
                 {showAll
                   ? `No ${labels[universe]} stocks available for this session.`

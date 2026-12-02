@@ -316,15 +316,28 @@ describe('StockBounce US all-time-high screen', () => {
     expect(document.querySelector('[aria-live="polite"]')).not.toBeNull();
   });
 
-  it('announces loading and provides independent empty states', async () => {
+  it('announces loading with visible header and skeleton loader, and provides independent empty states', async () => {
     const pending = deferred<IpcResponse<IBounceResults>>();
     getBounceResults.mockReturnValue(pending.promise);
     render(<App />);
 
+    const loader = await screen.findByRole('status', {
+      name: /loading whole market and macd history results/i,
+    });
+    expect(loader).toBeVisible();
+    expect(loader).not.toHaveTextContent(/loading both top-20 lists/i);
+    const panel = screen.getByRole('tabpanel');
     expect(
-      await screen.findByRole('status', {
-        name: /loading whole market and macd history results/i,
-      })
+      within(panel).getByRole('heading', { name: 'Whole Market' })
+    ).toBeVisible();
+    expect(
+      within(panel).getByRole('button', { name: 'Qualified' })
+    ).toBeVisible();
+    expect(
+      within(panel).getByRole('button', { name: 'All stocks' })
+    ).toBeVisible();
+    expect(
+      within(panel).getByText('2026-10-27 · 20-session lookback')
     ).toBeVisible();
     pending.resolve(emptyResults());
 
@@ -336,6 +349,35 @@ describe('StockBounce US all-time-high screen', () => {
       await screen.findByText(/no macd history stocks qualified/i)
     ).toBeVisible();
     expect(getBounceResults).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps coverage visible above skeleton loader during refetch', async () => {
+    const refetchPending = deferred<IpcResponse<IBounceResults>>();
+    getBounceResults
+      .mockResolvedValueOnce(results)
+      .mockReturnValueOnce(refetchPending.promise);
+    render(<App />);
+
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
+    expect(screen.getByText(/exact historical coverage/i)).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText('US trading session'), {
+      target: { value: '2026-10-26' },
+    });
+
+    expect(
+      await screen.findByRole('status', {
+        name: /loading whole market and macd history results/i,
+      })
+    ).toBeVisible();
+    expect(screen.getByText(/exact historical coverage/i)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Whole Market' })).toBeVisible();
+
+    refetchPending.resolve({
+      ...results,
+      data: { ...results.data, date: '2026-10-26' },
+    });
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
   });
 
   it('surfaces missing-credential and structured session errors', async () => {

@@ -40,6 +40,7 @@ const useBounce = () => {
       staleTime: Infinity,
       cacheTime: 0,
       retry: false,
+      keepPreviousData: true,
     }
   );
 

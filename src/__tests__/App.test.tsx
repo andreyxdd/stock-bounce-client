@@ -643,6 +643,93 @@ describe('StockBounce US all-time-high screen', () => {
       screen.getByText(/within 10% of their prior all-time high/i)
     ).toBeVisible();
   });
+
+  it('falls back to rows without Qualifies column when candidates is empty in All mode', async () => {
+    getBounceResults.mockResolvedValue({
+      ok: true,
+      data: {
+        ...results.data,
+        whole_market: {
+          ...results.data.whole_market,
+          candidates: [],
+        },
+      },
+    });
+    render(<App />);
+
+    const table = await screen.findByRole('grid', {
+      name: 'Whole Market top 20',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'All stocks' }));
+
+    expect(within(table).getByText('XYZ')).toBeVisible();
+    expect(
+      within(table).queryByRole('columnheader', { name: 'Qualifies' })
+    ).toBeNull();
+  });
+
+  it('resets pagination to page 1 on search and shows no-matches message instead of empty grid', async () => {
+    const twelveRows = Array.from({ length: 12 }, (_, index) => ({
+      id: index + 1,
+      ticker: `TKR${String(index + 1).padStart(2, '0')}`,
+      open: 100 + index,
+      high: 110 + index,
+      close: 108 + index,
+      volume: 100000 + index * 1000,
+      open_close_change_pct: 8,
+      lookback_change_pct: -5,
+      previous_all_time_high: 105 + index,
+    }));
+    getBounceResults.mockResolvedValue({
+      ok: true,
+      data: {
+        ...results.data,
+        whole_market: {
+          ...results.data.whole_market,
+          rows: twelveRows,
+        },
+      },
+    });
+    render(<App />);
+
+    const table = await screen.findByRole('grid', {
+      name: 'Whole Market top 20',
+    });
+    fireEvent.click(
+      within(table).getByRole('button', { name: /go to next page/i })
+    );
+    expect(within(table).getByText(/11[–-]12 of 12/)).toBeVisible();
+
+    const searchInput = screen.getByLabelText('Search ticker');
+    fireEvent.change(searchInput, { target: { value: 'TKR01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(within(table).getByText('TKR01')).toBeVisible();
+    expect(within(table).getByText(/1[–-]1 of 1/)).toBeVisible();
+
+    fireEvent.change(searchInput, { target: { value: 'ZZZZ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(screen.getByText(/no matching tickers for "ZZZZ"/i)).toBeVisible();
+    expect(screen.queryByRole('grid')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeVisible();
+  });
+
+  it('uses non-qualified empty copy in All mode when no rows or candidates exist', async () => {
+    getBounceResults.mockResolvedValue(emptyResults());
+    render(<App />);
+
+    expect(
+      await screen.findByText(/no whole market stocks qualified/i)
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All stocks' }));
+    const emptyAlert = await screen.findByText(
+      /no whole market stocks available for this session/i
+    );
+    expect(emptyAlert).toBeVisible();
+    expect(emptyAlert).not.toHaveTextContent(/qualified/i);
+  });
 });
 
 describe('StockBounce reflow styles', () => {

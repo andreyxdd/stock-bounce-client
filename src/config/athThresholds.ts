@@ -1,6 +1,6 @@
 export const ATH_THRESHOLDS = [0, 5, 10, 20] as const;
 
-export type AthThreshold = (typeof ATH_THRESHOLDS)[number];
+export type AthThreshold = typeof ATH_THRESHOLDS[number];
 
 export const athThresholdLabel = (threshold: AthThreshold): string => {
   if (threshold === 0) return '> ATH (0%)';

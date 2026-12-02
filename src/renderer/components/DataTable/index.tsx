@@ -109,9 +109,14 @@ function DataTable() {
         const universeData = data[universe];
         const viewMode = viewModeByUniverse[universe];
         const showAll = viewMode === 'all';
-        const activeRows = showAll
-          ? universeData.candidates ?? []
-          : universeData.rows;
+        const hasCandidates =
+          Array.isArray(universeData.candidates) &&
+          universeData.candidates.length > 0;
+        const useCandidates = showAll && hasCandidates;
+        const activeRows =
+          useCandidates && universeData.candidates
+            ? universeData.candidates
+            : universeData.rows;
 
         return (
           <Box
@@ -167,13 +172,13 @@ function DataTable() {
               <Table
                 rows={activeRows}
                 label={labels[universe]}
-                showQualifies={showAll}
+                showQualifies={useCandidates}
               />
             ) : null}
             {isActive && activeRows.length === 0 ? (
               <Alert severity="info" role="status">
                 {showAll
-                  ? `No ${labels[universe]} stocks found for this session and lookback. Try another supported combination.`
+                  ? `No ${labels[universe]} stocks available for this session.`
                   : `No ${labels[universe]} stocks qualified for this session and lookback. Try another supported combination.`}
               </Alert>
             ) : null}

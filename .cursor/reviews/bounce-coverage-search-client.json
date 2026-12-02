@@ -1,0 +1,57 @@
+{
+  "schema_version": 2,
+  "source": "andx-execute-and-review",
+  "plan": "bounce_coverage_fix_and_search_architecture_355f58ab.plan.md",
+  "target_branch": "main",
+  "base_sha": "fa224a455dcc22a7439ba80711338ade86d9b8ab",
+  "head_sha": "ae2d124292176bfa4774997f6b16e98df268f622",
+  "review_head_sha": "ae2d124292176bfa4774997f6b16e98df268f622",
+  "reviewed_at": "2026-12-02T06:34:27.978Z",
+  "verdict": "PASS",
+  "secrets_scan": "NOT_RUN",
+  "findings": [
+    {
+      "id": "columns-tsx-plan-asked-to-remove-ibouncecandidate-rank",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/columns.tsx:118",
+      "finding": "Plan asked to 'Remove IBounceCandidate / rank unsafe casts'; the rank cast in Table.tsx was removed, but `row as IBounceCandidate` remains in qualifiesColumn.renderCell (plan: step-2).",
+      "reviewers": [
+        "spec"
+      ]
+    },
+    {
+      "id": "index-tsx-appliedquery-persists-across-date-lookback-ath",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/index.tsx",
+      "finding": "`appliedQuery` persists across date/lookback/ATH changes — can surprise refetch with stale `q` until Clear",
+      "reviewers": [
+        "bugbot"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "main-ts-q-trim-only-uppercase-relies-on",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/main/main.ts",
+      "finding": "`q` trim only; uppercase relies on renderer — defense-in-depth gap if IPC called elsewhere",
+      "reviewers": [
+        "bugbot"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "columns-tsx-unused-exports-on-failed-check-labels",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/columns.tsx:6",
+      "finding": "Unused exports on FAILED_CHECK_LABELS, formatPrice, formatVolume, and formatPercentage; only baseColumns and allStocksColumns are imported outside columns.tsx. Drop unused export keywords.",
+      "reviewers": [
+        "ponytail"
+      ],
+      "resolution": "deferred"
+    }
+  ]
+}

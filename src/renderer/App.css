@@ -20,22 +20,22 @@ body {
   outline: 3px solid #97bc62;
 }
 
-.filters {
-  display: grid;
-  grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr);
-  gap: 24px;
-  max-width: 760px;
-  margin: 0 auto 32px;
-  padding: 20px;
-  background: #fff;
-  border: 1px solid #d6ddd4;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgb(44 95 45 / 6%);
+.controls-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.controls-date {
+  margin-left: auto;
 }
 
 .universe-tabs .tab-limit {
   margin-left: 9px;
-  color: #5a695e;
+  color: #d8ead0;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -44,6 +44,11 @@ body {
 .table-scroll {
   overflow-x: auto;
   max-width: 100%;
+}
+
+.ticker-link {
+  color: #1565c0;
+  text-decoration: underline;
 }
 
 .table-scroll .positive-change {
@@ -84,14 +89,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .MuiSkeleton-root {
     animation: none;
-  }
-}
-
-@media (max-width: 700px) {
-  .filters {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 16px;
-    width: calc(100% - 32px);
   }
 }

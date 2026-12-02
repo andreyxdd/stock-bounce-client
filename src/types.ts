@@ -21,6 +21,12 @@ export interface ISessionPage {
 
 export type Universe = 'whole_market' | 'macd_history';
 
+export type BounceFailedCheck =
+  | 'lookback_negative'
+  | 'open_close_positive'
+  | 'ath_broken'
+  | 'missing_history';
+
 export interface IBounceRow {
   id: number;
   ticker: string;
@@ -33,6 +39,11 @@ export interface IBounceRow {
   previous_all_time_high: number;
 }
 
+export interface IBounceCandidate extends IBounceRow {
+  qualifies: boolean;
+  failed_checks: BounceFailedCheck[];
+}
+
 export interface ICoverage {
   status: 'exact' | 'degraded';
   universe_provenance: string;
@@ -42,6 +53,7 @@ export interface ICoverage {
 
 export interface IBounceUniverse {
   rows: IBounceRow[];
+  candidates?: IBounceCandidate[];
   coverage: ICoverage;
 }
 

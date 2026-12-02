@@ -1,7 +1,6 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
-import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import Navbar from './Navbar';
@@ -19,12 +18,13 @@ const Layout = ({ children }: ILayoutProps) => {
   return (
     <Box className="app-shell" sx={{ minHeight: '100vh' }}>
       <Navbar />
-      <Box className="filters" sx={{ mx: 'auto' }}>
-        <DatePicker />
-        <PeriodPicker />
-      </Box>
-      <Divider />
       <Container maxWidth="xl" sx={{ py: 3, minHeight: 630 }}>
+        <Box className="controls-row">
+          <PeriodPicker />
+          <Box className="controls-date">
+            <DatePicker />
+          </Box>
+        </Box>
         <Typography
           id="screen-title"
           variant="h6"

@@ -1,5 +1,6 @@
 import ShowChartIcon from '@mui/icons-material/ShowChart';
 import { AppBar, Box, Toolbar, Typography } from '@mui/material';
+import UniverseTabs from './UniverseTabs';
 
 const Navbar = () => {
   return (
@@ -26,6 +27,15 @@ const Navbar = () => {
             </Typography>
           </Box>
         </Toolbar>
+        <Box
+          sx={{
+            px: 2,
+            borderTop: '1px solid rgba(255, 255, 255, 0.16)',
+            bgcolor: 'primary.main',
+          }}
+        >
+          <UniverseTabs />
+        </Box>
       </AppBar>
     </Box>
   );

@@ -22,7 +22,7 @@ const DatePicker = () => {
   return (
     <FormControl
       size="small"
-      fullWidth
+      sx={{ minWidth: 220 }}
       disabled={isLoading || !sessions?.length}
     >
       <InputLabel htmlFor="session-select" shrink>

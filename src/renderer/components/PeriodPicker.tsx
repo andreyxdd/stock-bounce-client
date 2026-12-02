@@ -47,7 +47,7 @@ const PeriodPicker = () => {
         id="lookback-input"
         label="Lookback (trading sessions)"
         size="small"
-        fullWidth
+        sx={{ minWidth: 220 }}
         type="number"
         value={draftLookback}
         disabled={!selectedSession || maxLookback === 0}

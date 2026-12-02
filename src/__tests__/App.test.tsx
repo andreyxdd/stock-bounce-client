@@ -139,7 +139,22 @@ describe('StockBounce US all-time-high screen', () => {
     render(<App />);
 
     expect(screen.queryByText(/Proudly created by/i)).toBeNull();
-    expect(screen.getByRole('banner')).toBeInTheDocument();
+    const banner = screen.getByRole('banner');
+    expect(banner).toBeInTheDocument();
+    expect(
+      within(banner).getByRole('tablist', { name: 'Bounce universe' })
+    ).toBeVisible();
+    expect(document.querySelector('.filters')).toBeNull();
+    const controlsRow = document.querySelector('.controls-row');
+    expect(controlsRow).not.toBeNull();
+    expect(
+      within(controlsRow as HTMLElement).getByLabelText('US trading session')
+    ).toBeVisible();
+    expect(
+      within(controlsRow as HTMLElement).getByLabelText(
+        'Lookback (trading sessions)'
+      )
+    ).toBeVisible();
 
     const table = await screen.findByRole('grid', {
       name: 'Whole Market top 20',
@@ -489,26 +504,120 @@ describe('StockBounce US all-time-high screen', () => {
     await screen.findByRole('grid', { name: 'Whole Market top 20' });
     expect(lookback).toHaveFocus();
   });
+
+  it('paginates DataGrid at 10 per page, styles ticker links, and filters rows with client ticker search', async () => {
+    const twelveRows = Array.from({ length: 12 }, (_, idx) => ({
+      id: idx + 1,
+      ticker: `TK${idx + 1}`,
+      open: 100 + idx,
+      high: 110 + idx,
+      close: 108 + idx,
+      volume: 100000 + idx,
+      open_close_change_pct: 5 + idx * 0.1,
+      lookback_change_pct: -10 - idx * 0.1,
+      previous_all_time_high: 109 + idx,
+    }));
+    getBounceResults.mockResolvedValue({
+      ok: true,
+      data: {
+        ...results.data,
+        whole_market: {
+          ...results.data.whole_market,
+          rows: twelveRows,
+        },
+      },
+    });
+    render(<App />);
+
+    const table = await screen.findByRole('grid', {
+      name: 'Whole Market top 20',
+    });
+    expect(within(table).getByText('TK1')).toHaveClass('ticker-link');
+    expect(within(table).queryByText('TK11')).toBeNull();
+    expect(within(table).getByText(/1[–-]10 of 12/)).toBeVisible();
+
+    const searchInput = screen.getByLabelText('Search ticker');
+    fireEvent.change(searchInput, { target: { value: 'tk11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(within(table).getByText('TK11')).toBeVisible();
+    expect(within(table).queryByText('TK1')).toBeNull();
+    expect(within(table).getByText(/1[–-]1 of 1/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(searchInput).toHaveValue('');
+    expect(within(table).getByText('TK1')).toBeVisible();
+    expect(within(table).getByText(/1[–-]10 of 12/)).toBeVisible();
+  });
+
+  it('toggles between Qualified and All stocks and renders Qualifies column with failed_checks chips', async () => {
+    getBounceResults.mockResolvedValue({
+      ok: true,
+      data: {
+        ...results.data,
+        whole_market: {
+          ...results.data.whole_market,
+          candidates: [
+            {
+              ...results.data.whole_market.rows[0],
+              qualifies: true,
+              failed_checks: [],
+            },
+            {
+              id: 2,
+              ticker: 'MISS',
+              open: 50,
+              high: 51,
+              close: 49,
+              volume: 50000,
+              open_close_change_pct: -2,
+              lookback_change_pct: 4.5,
+              previous_all_time_high: 60,
+              qualifies: false,
+              failed_checks: ['lookback_negative', 'ath_broken'],
+            },
+          ],
+        },
+      },
+    });
+    render(<App />);
+
+    const qualifiedGrid = await screen.findByRole('grid', {
+      name: 'Whole Market top 20',
+    });
+    expect(within(qualifiedGrid).queryByText('MISS')).toBeNull();
+    expect(
+      within(qualifiedGrid).queryByRole('columnheader', { name: 'Qualifies' })
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All stocks' }));
+
+    const allGrid = await screen.findByRole('grid', {
+      name: 'Whole Market all stocks',
+    });
+    expect(
+      within(allGrid).getByRole('columnheader', { name: 'Qualifies' })
+    ).toBeVisible();
+    expect(within(allGrid).getByText('XYZ')).toBeVisible();
+    expect(within(allGrid).getByText('MISS')).toBeVisible();
+    expect(within(allGrid).getByText('lookback_negative')).toBeVisible();
+    expect(within(allGrid).getByText('ath_broken')).toBeVisible();
+  });
 });
 
 describe('StockBounce reflow styles', () => {
-  it('keeps the page reflowable and confines horizontal overflow to the table', () => {
+  it('keeps the page reflowable, removes .filters card, and confines horizontal overflow to the table', () => {
     const css = jest
       .requireActual<typeof import('fs')>('fs')
       .readFileSync(`${process.cwd()}/src/renderer/App.css`, 'utf8');
     const bodyRule = css.match(/(?:^|\n)body\s*\{[^}]*\}/)?.[0] || '';
-    const baseFiltersIndex =
-      css.match(
-        /(?:^|\n)\.filters\s*\{[^}]*grid-template-columns:\s*minmax\(240px, 1fr\)/
-      )?.index ?? -1;
-    const responsiveFiltersIndex =
-      css.match(/\.filters\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/)
-        ?.index ?? -1;
 
     expect(bodyRule).not.toContain('min-width');
-    expect(baseFiltersIndex).toBeGreaterThanOrEqual(0);
-    expect(responsiveFiltersIndex).toBeGreaterThanOrEqual(0);
-    expect(baseFiltersIndex).toBeLessThan(responsiveFiltersIndex);
+    expect(css).not.toMatch(/(?:^|\n)\.filters\s*\{/);
+    expect(css).toMatch(/\.controls-row\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(
+      /\.controls-row\s*\{[^}]*justify-content:\s*space-between/
+    );
     expect(css).toMatch(/\.table-scroll\s*\{[^}]*overflow-x:\s*auto/);
   });
 });

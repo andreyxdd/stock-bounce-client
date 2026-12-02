@@ -1,19 +1,31 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import TextField from '@mui/material/TextField';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import { IBounceUniverse } from '../../../types';
+import { FormEvent, useMemo, useState } from 'react';
+import { IBounceCandidate, IBounceRow } from '../../../types';
 
 type Props = {
-  data: IBounceUniverse;
+  rows: Array<IBounceRow | IBounceCandidate>;
   label: string;
+  showQualifies?: boolean;
 };
 
-const formatPrice = (value: number) =>
-  Number(value.toPrecision(6)).toLocaleString('en-US');
+const formatPrice = (value: unknown) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value)))
+    return '—';
+  return Number(Number(value).toPrecision(6)).toLocaleString('en-US');
+};
 
-const formatPercentage = (value: number) => {
+const formatPercentage = (value: unknown) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value)))
+    return '—';
+  const num = Number(value);
   let sign = '';
-  if (value > 0) sign = '+';
-  if (value < 0) sign = '−';
-  return `${sign}${Math.abs(value).toFixed(2)}%`;
+  if (num > 0) sign = '+';
+  if (num < 0) sign = '−';
+  return `${sign}${Math.abs(num).toFixed(2)}%`;
 };
 
 const buildColumns = (): GridColDef[] => [
@@ -24,6 +36,7 @@ const buildColumns = (): GridColDef[] => [
     width: 90,
     renderCell: ({ value }) => (
       <a
+        className="ticker-link"
         href={`https://finance.yahoo.com/quote/${encodeURIComponent(
           String(value)
         )}`}
@@ -77,37 +90,111 @@ const buildColumns = (): GridColDef[] => [
     field: 'previous_all_time_high',
     headerName: 'Previous all-time high',
     width: 170,
-    valueFormatter: ({ value }) => formatPrice(Number(value)),
+    valueFormatter: ({ value }) => formatPrice(value),
   },
 ];
 
-const columns = buildColumns();
+const qualifiesColumn: GridColDef = {
+  field: 'qualifies',
+  headerName: 'Qualifies',
+  width: 240,
+  sortable: false,
+  renderCell: ({ row }) => {
+    const candidate = row as IBounceCandidate;
+    if (candidate.qualifies) {
+      return <Chip label="Qualified" color="success" size="small" />;
+    }
+    return (
+      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+        {(candidate.failed_checks || []).map((check) => (
+          <Chip
+            key={check}
+            label={check}
+            color="warning"
+            variant="outlined"
+            size="small"
+          />
+        ))}
+      </Box>
+    );
+  },
+};
 
-const Table = ({ data, label }: Props) => {
-  const { rows } = data;
+const baseColumns = buildColumns();
+const allStocksColumns = [...baseColumns, qualifiesColumn];
+
+const Table = ({ rows, label, showQualifies = false }: Props) => {
+  const [searchDraft, setSearchDraft] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
+
+  const visibleRows = useMemo(() => {
+    const q = appliedQuery.trim().toUpperCase();
+    if (!q) return rows;
+    return rows.filter((row) => row.ticker.toUpperCase().includes(q));
+  }, [rows, appliedQuery]);
+
+  const handleSearch = (event: FormEvent) => {
+    event.preventDefault();
+    setAppliedQuery(searchDraft);
+  };
+
+  const handleClear = () => {
+    setSearchDraft('');
+    setAppliedQuery('');
+  };
 
   return (
-    <div
-      className="table-scroll"
-      role="region"
-      aria-label={`${label} table, scrollable`}
-      // Keyboard focus lets users scroll wide data tables.
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-    >
-      <DataGrid
-        aria-label={`${label} top 20`}
-        rows={rows}
-        columns={columns}
-        getRowId={(row) => row.ticker}
-        autoHeight
-        disableVirtualization
-        hideFooter
-        disableSelectionOnClick
-        density="compact"
-      />
-    </div>
+    <Box>
+      <Box
+        component="form"
+        onSubmit={handleSearch}
+        sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}
+      >
+        <TextField
+          size="small"
+          label="Search ticker"
+          value={searchDraft}
+          onChange={(event) => setSearchDraft(event.target.value)}
+        />
+        <Button type="submit" variant="contained" size="small">
+          Search
+        </Button>
+        <Button
+          type="button"
+          variant="outlined"
+          size="small"
+          onClick={handleClear}
+        >
+          Clear
+        </Button>
+      </Box>
+      <div
+        className="table-scroll"
+        role="region"
+        aria-label={`${label} table, scrollable`}
+        // Keyboard focus lets users scroll wide data tables.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+      >
+        <DataGrid
+          aria-label={showQualifies ? `${label} all stocks` : `${label} top 20`}
+          rows={visibleRows}
+          columns={showQualifies ? allStocksColumns : baseColumns}
+          getRowId={(row) => row.ticker}
+          pageSize={10}
+          rowsPerPageOptions={[10]}
+          autoHeight
+          disableVirtualization
+          disableSelectionOnClick
+          density="compact"
+        />
+      </div>
+    </Box>
   );
+};
+
+Table.defaultProps = {
+  showQualifies: false,
 };
 
 export default Table;

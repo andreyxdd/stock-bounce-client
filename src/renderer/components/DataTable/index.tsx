@@ -1,13 +1,16 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { ICoverage, Universe } from '../../../types';
 import useBounce from '../../hooks/useBounce';
 import useStore from '../../hooks/useStore';
-import UniverseTabs from '../UniverseTabs';
 import Table from './Table';
+
+type ViewMode = 'qualified' | 'all';
 
 const labels: Record<Universe, string> = {
   whole_market: 'Whole Market',
@@ -59,6 +62,12 @@ const Coverage = ({ coverage }: { coverage: ICoverage }) => {
 
 function DataTable() {
   const activeUniverse = useStore((state) => state.activeUniverse);
+  const [viewModeByUniverse, setViewModeByUniverse] = useState<
+    Record<Universe, ViewMode>
+  >({
+    whole_market: 'qualified',
+    macd_history: 'qualified',
+  });
   const { data, isLoading, isError, error, isSuccess, hasValidInputs } =
     useBounce();
   let announcement = '';
@@ -98,6 +107,11 @@ function DataTable() {
       content = (Object.keys(labels) as Universe[]).map((universe) => {
         const isActive = activeUniverse === universe;
         const universeData = data[universe];
+        const viewMode = viewModeByUniverse[universe];
+        const showAll = viewMode === 'all';
+        const activeRows = showAll
+          ? universeData.candidates ?? []
+          : universeData.rows;
 
         return (
           <Box
@@ -111,28 +125,52 @@ function DataTable() {
             <Box
               sx={{
                 display: 'flex',
-                alignItems: 'baseline',
+                alignItems: 'center',
                 justifyContent: 'space-between',
                 mb: 1.5,
                 gap: 2,
+                flexWrap: 'wrap',
               }}
             >
-              <Typography
-                variant="h6"
-                component="h2"
-                sx={{ m: 0, fontSize: 18 }}
-              >
-                {labels[universe]}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Typography
+                  variant="h6"
+                  component="h2"
+                  sx={{ m: 0, fontSize: 18 }}
+                >
+                  {labels[universe]}
+                </Typography>
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={viewMode}
+                  aria-label={`${labels[universe]} view mode`}
+                  onChange={(_event, nextMode: ViewMode | null) => {
+                    if (nextMode) {
+                      setViewModeByUniverse((prev) => ({
+                        ...prev,
+                        [universe]: nextMode,
+                      }));
+                    }
+                  }}
+                >
+                  <ToggleButton value="qualified">Qualified</ToggleButton>
+                  <ToggleButton value="all">All stocks</ToggleButton>
+                </ToggleButtonGroup>
+              </Box>
               <Typography variant="body2" color="text.secondary">
                 {data.date} · {data.lookback}-session lookback
               </Typography>
             </Box>
             <Coverage coverage={universeData.coverage} />
-            {isActive && universeData.rows.length > 0 ? (
-              <Table data={universeData} label={labels[universe]} />
+            {isActive && activeRows.length > 0 ? (
+              <Table
+                rows={activeRows}
+                label={labels[universe]}
+                showQualifies={showAll}
+              />
             ) : null}
-            {isActive && universeData.rows.length === 0 ? (
+            {isActive && activeRows.length === 0 ? (
               <Alert severity="info" role="status">
                 No {labels[universe]} stocks qualified for this session and
                 lookback. Try another supported combination.
@@ -153,7 +191,6 @@ function DataTable() {
       <Box className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </Box>
-      <UniverseTabs />
       {content}
     </Box>
   );

@@ -1,31 +1,84 @@
 name: Build and release
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 concurrency:
   group: build-and-release
   cancel-in-progress: true
 
 jobs:
-  build-and-release:
+  build:
     runs-on: windows-latest
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
+
       - name: Install Node.js and npm
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 16
+          node-version: 20
           cache: npm
+
       - name: Install dependencies
-        run: npm install
-      - name: Build and release the app
+        run: npm ci
+
+      - name: Verify API build secrets
+        shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.github_token }}
           MARKETEYE_API_KEY: ${{ secrets.MARKETEYE_API_KEY }}
           MARKETEYE_API_URL: ${{ secrets.MARKETEYE_API_URL }}
-        run: npm run package:publish
+        run: |
+          if (-not $env:MARKETEYE_API_URL) { throw "MARKETEYE_API_URL is missing" }
+          if (-not $env:MARKETEYE_API_KEY) { throw "MARKETEYE_API_KEY is missing" }
+
+      - name: Package Windows app
+        env:
+          MARKETEYE_API_KEY: ${{ secrets.MARKETEYE_API_KEY }}
+          MARKETEYE_API_URL: ${{ secrets.MARKETEYE_API_URL }}
+        run: npm run package
+
+      - name: Verify API config baked into bundle
+        shell: pwsh
+        env:
+          MARKETEYE_API_URL: ${{ secrets.MARKETEYE_API_URL }}
+        run: |
+          $mainJs = "release/app/dist/main/main.js"
+          if (-not (Test-Path $mainJs)) { throw "$mainJs was not produced" }
+          if (-not (Select-String -Path $mainJs -SimpleMatch $env:MARKETEYE_API_URL -Quiet)) {
+            throw "API URL was not baked into $mainJs"
+          }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StockBounce
+          path: |
+            release/build/*.exe
+            release/build/*.blockmap
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: StockBounce
+          path: release-assets
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release-assets/* \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --repo "${{ github.repository }}"

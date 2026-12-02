@@ -33,6 +33,8 @@
   },
   "build": {
     "productName": "StockBounce",
+    "appId": "com.marketeye.bounce.us",
+    "artifactName": "StockBounce-${version}-US-${os}.${ext}",
     "asar": true,
     "asarUnpack": "**\\*.{node,dll}",
     "files": [
@@ -72,7 +74,13 @@
     "win": {
       "target": [
         "nsis"
-      ]
+      ],
+      "executableName": "StockBounce"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": true
     },
     "linux": {
       "target": [

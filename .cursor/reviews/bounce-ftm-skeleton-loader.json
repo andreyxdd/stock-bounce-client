@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "source": "andx-execute-and-review",
+  "plan": ".andx/plans/bounce-ftm-skeleton-loader.plan.md",
+  "target_branch": "main",
+  "base_sha": "b78a0b35a6cdd755f86403cf133243ce8b3115fb",
+  "head_sha": "f705001cc2daaaa6d7e3303b65cd87e0a5b008dc",
+  "review_head_sha": "f705001cc2daaaa6d7e3303b65cd87e0a5b008dc",
+  "reviewed_at": "2026-12-02T05:46:03.071Z",
+  "verdict": "PASS",
+  "secrets_scan": "NOT_RUN",
+  "findings": [
+    {
+      "id": "index-tsx-refetch-header-shows-stale-data-date",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/index.tsx:158",
+      "finding": "Refetch: header shows stale `data.date` / `data.lookback` from `keepPreviousData` instead of current store session/lookback; conflicts with plan \"selected date/lookback visible during fetch\"; refetch test doesn't catch.",
+      "reviewers": [
+        "bugbot"
+      ]
+    },
+    {
+      "id": "index-tsx-parallel-loading-signals-aria-live-sr",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/index.tsx:84",
+      "finding": "Parallel loading signals: `aria-live` sr-only text plus skeleton `role=\"status\"` — possible duplicate SR announcements.",
+      "reviewers": [
+        "bugbot"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "index-tsx-rendering-hoist-jsx-static-skeletonloader-wrapper",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/index.tsx:167",
+      "finding": "rendering-hoist-jsx: static SkeletonLoader wrapper and inline style objects have no dynamic props and can be hoisted to a module-level constant to avoid recreating JSX/style objects on renders while busy.",
+      "reviewers": [
+        "react"
+      ],
+      "resolution": "deferred"
+    }
+  ]
+}

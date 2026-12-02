@@ -1,0 +1,58 @@
+{
+  "schema_version": 2,
+  "source": "andx-execute-and-review",
+  "plan": ".andx/plans/bounce-ui-polish-v3.plan.md",
+  "target_branch": "main",
+  "base_sha": "8a71b31aa0997f66411000f591160dac7e6f92d3",
+  "head_sha": "8a15508ff368d533d00b15338f79612bccd81a57",
+  "review_head_sha": "8a15508ff368d533d00b15338f79612bccd81a57",
+  "reviewed_at": "2026-12-02T06:00:26.515Z",
+  "verdict": "PASS",
+  "secrets_scan": "NOT_RUN",
+  "findings": [
+    {
+      "id": "index-tsx-non-degraded-coverage-always-shows-complete",
+      "status": "confirmed",
+      "severity": "medium",
+      "location": "src/renderer/components/DataTable/index.tsx:20",
+      "finding": "Non-`degraded` coverage always shows \"Complete market coverage\" even if `exclusions_count > 0`; old UI still warned on positive exclusions regardless of `status`.",
+      "reviewers": [
+        "bugbot"
+      ]
+    },
+    {
+      "id": "table-tsx-when-candidates-length-0-search-scans",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/Table.tsx:216",
+      "finding": "When `candidates.length > 0`, search scans candidates only, not `rows`; qualified tickers absent from `candidates` won't match search (plan assumes candidates is full universe).",
+      "reviewers": [
+        "bugbot",
+        "react"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "table-tsx-shrink-11-line-usememo-with-manual",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/Table.tsx:201",
+      "finding": "shrink: 11-line useMemo with manual Map loop and speculative rank cast. `new Map(rows.map((row, index) => [row.ticker, index + 1]))`, 1 line.",
+      "reviewers": [
+        "ponytail"
+      ],
+      "resolution": "deferred"
+    },
+    {
+      "id": "table-tsx-rerender-derived-state-no-effect-resetting",
+      "status": "confirmed",
+      "severity": "low",
+      "location": "src/renderer/components/DataTable/Table.tsx:196",
+      "finding": "rerender-derived-state-no-effect: resetting `page` in `useEffect` on `[rows, candidates]` triggers an extra re-render when dataset props change; prefer resetting via key or adjusting during render.",
+      "reviewers": [
+        "react"
+      ],
+      "resolution": "deferred"
+    }
+  ]
+}

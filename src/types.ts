@@ -39,7 +39,16 @@ export interface IBounceRow {
   previous_all_time_high: number;
 }
 
-export interface IBounceCandidate extends IBounceRow {
+export interface IBounceCandidate {
+  id: number;
+  ticker: string;
+  open: number | null;
+  high: number | null;
+  close: number | null;
+  volume: number | null;
+  open_close_change_pct: number | null;
+  lookback_change_pct: number | null;
+  previous_all_time_high: number | null;
   qualifies: boolean;
   failed_checks: BounceFailedCheck[];
 }

@@ -571,10 +571,10 @@ describe('StockBounce US all-time-high screen', () => {
               close: 49,
               volume: 50000,
               open_close_change_pct: -2,
-              lookback_change_pct: 4.5,
+              lookback_change_pct: null,
               previous_all_time_high: 60,
               qualifies: false,
-              failed_checks: ['lookback_negative', 'ath_broken'],
+              failed_checks: ['missing_history', 'ath_broken'],
             },
           ],
         },
@@ -600,8 +600,11 @@ describe('StockBounce US all-time-high screen', () => {
     ).toBeVisible();
     expect(within(allGrid).getByText('XYZ')).toBeVisible();
     expect(within(allGrid).getByText('MISS')).toBeVisible();
-    expect(within(allGrid).getByText('lookback_negative')).toBeVisible();
+    expect(within(allGrid).getByText('missing_history')).toBeVisible();
     expect(within(allGrid).getByText('ath_broken')).toBeVisible();
+    expect(within(allGrid).getByText('—')).toBeVisible();
+    expect(within(allGrid).queryByText('0.00%')).toBeNull();
+    expect(within(allGrid).queryByText('+0.00%')).toBeNull();
   });
 });
 

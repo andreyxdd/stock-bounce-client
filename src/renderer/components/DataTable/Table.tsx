@@ -18,6 +18,12 @@ const formatPrice = (value: unknown) => {
   return Number(Number(value).toPrecision(6)).toLocaleString('en-US');
 };
 
+const formatVolume = (value: unknown) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value)))
+    return '—';
+  return Number(value).toLocaleString('en-US');
+};
+
 const formatPercentage = (value: unknown) => {
   if (value === null || value === undefined || Number.isNaN(Number(value)))
     return '—';
@@ -52,39 +58,39 @@ const buildColumns = (): GridColDef[] => [
     field: 'open',
     headerName: 'T open',
     width: 90,
-    valueFormatter: ({ value }) => formatPrice(Number(value)),
+    valueFormatter: ({ value }) => formatPrice(value),
   },
   {
     field: 'high',
     headerName: 'T high',
     width: 90,
-    valueFormatter: ({ value }) => formatPrice(Number(value)),
+    valueFormatter: ({ value }) => formatPrice(value),
   },
   {
     field: 'close',
     headerName: 'T close',
     width: 90,
-    valueFormatter: ({ value }) => formatPrice(Number(value)),
+    valueFormatter: ({ value }) => formatPrice(value),
   },
   {
     field: 'volume',
     headerName: 'Volume',
     width: 110,
-    valueFormatter: ({ value }) => Number(value).toLocaleString('en-US'),
+    valueFormatter: ({ value }) => formatVolume(value),
   },
   {
     field: 'open_close_change_pct',
     headerName: 'Open-close change',
     width: 150,
     cellClassName: 'positive-change',
-    valueFormatter: ({ value }) => formatPercentage(Number(value)),
+    valueFormatter: ({ value }) => formatPercentage(value),
   },
   {
     field: 'lookback_change_pct',
     headerName: 'Lookback change',
     width: 140,
     cellClassName: 'negative-change',
-    valueFormatter: ({ value }) => formatPercentage(Number(value)),
+    valueFormatter: ({ value }) => formatPercentage(value),
   },
   {
     field: 'previous_all_time_high',
@@ -123,9 +129,53 @@ const qualifiesColumn: GridColDef = {
 const baseColumns = buildColumns();
 const allStocksColumns = [...baseColumns, qualifiesColumn];
 
-const Table = ({ rows, label, showQualifies = false }: Props) => {
+const TickerSearchForm = ({
+  onApply,
+}: {
+  onApply: (query: string) => void;
+}) => {
   const [searchDraft, setSearchDraft] = useState('');
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    onApply(searchDraft);
+  };
+
+  const handleClear = () => {
+    setSearchDraft('');
+    onApply('');
+  };
+
+  return (
+    <Box
+      component="form"
+      onSubmit={handleSubmit}
+      sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}
+    >
+      <TextField
+        size="small"
+        label="Search ticker"
+        value={searchDraft}
+        onChange={(event) => setSearchDraft(event.target.value)}
+      />
+      <Button type="submit" variant="contained" size="small">
+        Search
+      </Button>
+      <Button
+        type="button"
+        variant="outlined"
+        size="small"
+        onClick={handleClear}
+      >
+        Clear
+      </Button>
+    </Box>
+  );
+};
+
+const Table = ({ rows, label, showQualifies = false }: Props) => {
   const [appliedQuery, setAppliedQuery] = useState('');
+  const [page, setPage] = useState(0);
 
   const visibleRows = useMemo(() => {
     const q = appliedQuery.trim().toUpperCase();
@@ -133,41 +183,14 @@ const Table = ({ rows, label, showQualifies = false }: Props) => {
     return rows.filter((row) => row.ticker.toUpperCase().includes(q));
   }, [rows, appliedQuery]);
 
-  const handleSearch = (event: FormEvent) => {
-    event.preventDefault();
-    setAppliedQuery(searchDraft);
-  };
-
-  const handleClear = () => {
-    setSearchDraft('');
-    setAppliedQuery('');
+  const handleApplyQuery = (query: string) => {
+    setAppliedQuery(query);
+    setPage(0);
   };
 
   return (
     <Box>
-      <Box
-        component="form"
-        onSubmit={handleSearch}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}
-      >
-        <TextField
-          size="small"
-          label="Search ticker"
-          value={searchDraft}
-          onChange={(event) => setSearchDraft(event.target.value)}
-        />
-        <Button type="submit" variant="contained" size="small">
-          Search
-        </Button>
-        <Button
-          type="button"
-          variant="outlined"
-          size="small"
-          onClick={handleClear}
-        >
-          Clear
-        </Button>
-      </Box>
+      <TickerSearchForm onApply={handleApplyQuery} />
       <div
         className="table-scroll"
         role="region"
@@ -181,6 +204,8 @@ const Table = ({ rows, label, showQualifies = false }: Props) => {
           rows={visibleRows}
           columns={showQualifies ? allStocksColumns : baseColumns}
           getRowId={(row) => row.ticker}
+          page={page}
+          onPageChange={setPage}
           pageSize={10}
           rowsPerPageOptions={[10]}
           autoHeight

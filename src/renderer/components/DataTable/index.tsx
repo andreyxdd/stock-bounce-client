@@ -172,8 +172,9 @@ function DataTable() {
             ) : null}
             {isActive && activeRows.length === 0 ? (
               <Alert severity="info" role="status">
-                No {labels[universe]} stocks qualified for this session and
-                lookback. Try another supported combination.
+                {showAll
+                  ? `No ${labels[universe]} stocks found for this session and lookback. Try another supported combination.`
+                  : `No ${labels[universe]} stocks qualified for this session and lookback. Try another supported combination.`}
               </Alert>
             ) : null}
           </Box>

@@ -4,13 +4,14 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import TextField from '@mui/material/TextField';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react';
 import { IBounceCandidate, IBounceRow } from '../../../types';
 
 type Props = {
   rows: IBounceRow[];
   candidates?: IBounceCandidate[];
   label: string;
+  banner?: ReactNode;
 };
 
 const formatPrice = (value: unknown) => {
@@ -168,7 +169,8 @@ const TickerSearchForm = ({
         size="small"
         label="Search ticker"
         value={searchDraft}
-        onChange={(event) => setSearchDraft(event.target.value)}
+        inputProps={{ maxLength: 5 }}
+        onChange={(event) => setSearchDraft(event.target.value.toUpperCase())}
       />
       <Button type="submit" variant="contained" size="small">
         Search
@@ -185,7 +187,7 @@ const TickerSearchForm = ({
   );
 };
 
-const Table = ({ rows, candidates, label }: Props) => {
+const Table = ({ rows, candidates, label, banner }: Props) => {
   const [appliedQuery, setAppliedQuery] = useState('');
   const [page, setPage] = useState(0);
 
@@ -235,6 +237,7 @@ const Table = ({ rows, candidates, label }: Props) => {
   return (
     <Box>
       <TickerSearchForm onApply={handleApplyQuery} />
+      {banner}
       {hasNoMatches ? (
         <Alert severity="info" role="status" sx={{ mb: 1.5 }}>
           No matching tickers for &quot;{trimmedQuery}&quot;.
@@ -281,6 +284,7 @@ const Table = ({ rows, candidates, label }: Props) => {
 
 Table.defaultProps = {
   candidates: undefined,
+  banner: undefined,
 };
 
 export default Table;

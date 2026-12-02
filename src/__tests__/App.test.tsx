@@ -355,7 +355,7 @@ describe('StockBounce US all-time-high screen', () => {
     expect(getBounceResults).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps coverage visible above skeleton loader during refetch', async () => {
+  it('hides coverage banner during refetch and restores it underneath search bar once loaded', async () => {
     const refetchPending = deferred<IpcResponse<IBounceResults>>();
     getBounceResults
       .mockResolvedValueOnce(results)
@@ -363,9 +363,16 @@ describe('StockBounce US all-time-high screen', () => {
     render(<App />);
 
     await screen.findByRole('grid', { name: 'Whole Market top 20' });
+    const coverageNote = screen.getByRole('note', {
+      name: /exact coverage details/i,
+    });
+    expect(coverageNote).toBeVisible();
+    const searchInput = screen.getByLabelText('Search ticker');
     expect(
-      screen.getByText(/complete market coverage for this session/i)
-    ).toBeVisible();
+      // eslint-disable-next-line no-bitwise
+      searchInput.compareDocumentPosition(coverageNote) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('US trading session'), {
       target: { value: '2026-10-26' },
@@ -377,8 +384,8 @@ describe('StockBounce US all-time-high screen', () => {
       })
     ).toBeVisible();
     expect(
-      screen.getByText(/complete market coverage for this session/i)
-    ).toBeVisible();
+      screen.queryByRole('note', { name: /coverage details/i })
+    ).toBeNull();
     expect(screen.getByRole('heading', { name: 'Whole Market' })).toBeVisible();
 
     refetchPending.resolve({
@@ -386,6 +393,19 @@ describe('StockBounce US all-time-high screen', () => {
       data: { ...results.data, date: '2026-10-26' },
     });
     await screen.findByRole('grid', { name: 'Whole Market top 20' });
+    expect(
+      screen.getByRole('note', { name: /exact coverage details/i })
+    ).toBeVisible();
+  });
+
+  it('enforces maxLength 5 and auto-uppercases ticker search input', async () => {
+    render(<App />);
+    await screen.findByRole('grid', { name: 'Whole Market top 20' });
+
+    const searchInput = screen.getByLabelText('Search ticker');
+    expect(searchInput).toHaveAttribute('maxlength', '5');
+    fireEvent.change(searchInput, { target: { value: 'aapl' } });
+    expect(searchInput).toHaveValue('AAPL');
   });
 
   it('surfaces missing-credential and structured session errors', async () => {

@@ -38,8 +38,10 @@ const Coverage = ({ coverage }: { coverage: ICoverage }) => {
       aria-label={`${coverage.status} coverage details`}
       sx={{
         mb: 1.5,
-        py: 0.25,
-        '& .MuiAlert-message': { py: 0.5, fontSize: 13 },
+        py: 0.5,
+        alignItems: 'center',
+        '& .MuiAlert-icon': { py: 0, mr: 1 },
+        '& .MuiAlert-message': { py: 0, fontSize: 13, lineHeight: 1.4 },
       }}
     >
       {message}
@@ -119,9 +121,6 @@ function DataTable() {
                 -session lookback
               </Typography>
             </Box>
-            {universeData?.coverage ? (
-              <Coverage coverage={universeData.coverage} />
-            ) : null}
             {isActive && isBusy ? (
               <div
                 role="status"
@@ -142,13 +141,23 @@ function DataTable() {
                 rows={rows}
                 candidates={candidates}
                 label={labels[universe]}
+                banner={
+                  universeData.coverage ? (
+                    <Coverage coverage={universeData.coverage} />
+                  ) : null
+                }
               />
             ) : null}
             {isActive && !isBusy && universeData && !hasAnyData ? (
-              <Alert severity="info" role="status">
-                No {labels[universe]} stocks qualified for this session and
-                lookback. Try another supported combination.
-              </Alert>
+              <>
+                {universeData.coverage ? (
+                  <Coverage coverage={universeData.coverage} />
+                ) : null}
+                <Alert severity="info" role="status">
+                  No {labels[universe]} stocks qualified for this session and
+                  lookback. Try another supported combination.
+                </Alert>
+              </>
             ) : null}
           </Box>
         );

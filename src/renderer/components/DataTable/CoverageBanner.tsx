@@ -8,11 +8,12 @@ const CoverageBanner = ({ coverage }: { coverage: ICoverage }) => {
   let message = 'Complete market coverage for this session.';
   if (isDegraded) {
     if (skippedCount > 0) {
-      const noun = skippedCount === 1 ? 'stock' : 'stocks';
-      message = `${skippedCount} ${noun} skipped due to incomplete price history — results may be partial.`;
+      const notIncluded =
+        skippedCount === 1 ? '1 stock is' : `${skippedCount} stocks are`;
+      message = `${notIncluded} not included because we don't have their full price history for this date (for example: trading was halted, a day of data is missing, or the company is newly listed).`;
     } else {
       message =
-        'Some historical stocks may be missing from this session — results may be partial.';
+        'Some stocks may be missing from this session because their price history is incomplete.';
     }
   }
 

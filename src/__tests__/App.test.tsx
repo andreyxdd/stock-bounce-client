@@ -211,7 +211,7 @@ describe('StockBounce US all-time-high screen', () => {
     ).toBeNull();
     expect(
       screen.getByText(
-        /3 stocks skipped due to incomplete price history — results may be partial\./i
+        /3 stocks are not included/i
       )
     ).toBeVisible();
     expect(screen.queryByText(/unseeded exclusions/i)).toBeNull();
@@ -240,16 +240,16 @@ describe('StockBounce US all-time-high screen', () => {
     await screen.findByRole('grid', { name: 'Whole Market top 20' });
     expect(
       screen.getByText(
-        /5 stocks skipped due to incomplete price history — results may be partial\./i
+        /5 stocks are not included/i
       )
     ).toBeVisible();
-    expect(screen.queryByText(/7 stocks skipped/i)).toBeNull();
+    expect(screen.queryByText(/7 stocks are not included/i)).toBeNull();
     expect(screen.queryByText(/provenance:/i)).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'MACD History' }));
     expect(
       await screen.findByText(
-        /3 stocks skipped due to incomplete price history — results may be partial\./i
+        /3 stocks are not included/i
       )
     ).toBeVisible();
   });
@@ -275,7 +275,7 @@ describe('StockBounce US all-time-high screen', () => {
     await screen.findByRole('grid', { name: 'Whole Market top 20' });
     expect(
       screen.getByText(
-        /2 stocks skipped due to incomplete price history — results may be partial\./i
+        /2 stocks are not included/i
       )
     ).toBeVisible();
     expect(
@@ -533,13 +533,13 @@ describe('StockBounce US all-time-high screen', () => {
       provenance: 'archived_macd_membership',
       exclusions: 2,
       expected:
-        /2 stocks skipped due to incomplete price history — results may be partial\./i,
+        /2 stocks are not included/i,
     },
     {
       provenance: 'partial_archived_macd_membership',
       exclusions: 0,
       expected:
-        /some historical stocks may be missing from this session — results may be partial\./i,
+        /some stocks may be missing from this session because their price history is incomplete/i,
     },
   ])(
     'shows plain-English degraded coverage for $provenance with $exclusions exclusions',

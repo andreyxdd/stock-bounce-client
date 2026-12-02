@@ -602,9 +602,46 @@ describe('StockBounce US all-time-high screen', () => {
     expect(within(allGrid).getByText('MISS')).toBeVisible();
     expect(within(allGrid).getByText('missing_history')).toBeVisible();
     expect(within(allGrid).getByText('ath_broken')).toBeVisible();
-    expect(within(allGrid).getByText('—')).toBeVisible();
+    expect(within(allGrid).getAllByText('—').length).toBeGreaterThanOrEqual(1);
     expect(within(allGrid).queryByText('0.00%')).toBeNull();
     expect(within(allGrid).queryByText('+0.00%')).toBeNull();
+  });
+
+  it('switches ATH proximity threshold tabs and refetches with ath_threshold_pct', async () => {
+    getBounceResults.mockResolvedValue({
+      ok: true,
+      data: {
+        ...results.data,
+        whole_market: {
+          ...results.data.whole_market,
+          rows: [
+            {
+              ...results.data.whole_market.rows[0],
+              ath_distance_pct: 1.37,
+            },
+          ],
+        },
+      },
+    });
+    render(<App />);
+
+    const grid = await screen.findByRole('grid', {
+      name: 'Whole Market top 20',
+    });
+    expect(within(grid).getByText('+1.37%')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Within 10% of ATH' }));
+
+    await waitFor(() =>
+      expect(getBounceResults).toHaveBeenLastCalledWith({
+        date: '2026-10-27',
+        lookback: 20,
+        ath_threshold_pct: 10,
+      })
+    );
+    expect(
+      screen.getByText(/within 10% of their prior all-time high/i)
+    ).toBeVisible();
   });
 });
 

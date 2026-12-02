@@ -124,6 +124,7 @@ ipcMain.handle('get-bounce-results', (_event, request: IBounceRequest) =>
   requestV2<IBounceResults>('results', {
     date: request.date,
     lookback: request.lookback,
+    ath_threshold_pct: request.ath_threshold_pct,
   })
 );
 

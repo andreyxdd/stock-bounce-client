@@ -98,6 +98,17 @@ const buildColumns = (): GridColDef[] => [
     width: 170,
     valueFormatter: ({ value }) => formatPrice(value),
   },
+  {
+    field: 'ath_distance_pct',
+    headerName: 'ATH distance',
+    width: 125,
+    cellClassName: ({ value }) => {
+      if (value === null || value === undefined || Number.isNaN(Number(value)))
+        return '';
+      return Number(value) > 0 ? 'positive-change' : 'near-ath-change';
+    },
+    valueFormatter: ({ value }) => formatPercentage(value),
+  },
 ];
 
 const qualifiesColumn: GridColDef = {

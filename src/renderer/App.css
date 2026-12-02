@@ -54,10 +54,18 @@ body {
 .table-scroll .positive-change {
   color: #2c5f2d;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-scroll .near-ath-change {
+  color: #8a5300;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .table-scroll .negative-change {
   color: #7c342d;
+  font-variant-numeric: tabular-nums;
 }
 
 .MuiDataGrid-columnHeaders {

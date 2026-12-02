@@ -1,6 +1,7 @@
 export interface IBounceRequest {
   date: string;
   lookback: number;
+  ath_threshold_pct?: number;
 }
 
 export interface ISessionsRequest {
@@ -37,6 +38,7 @@ export interface IBounceRow {
   open_close_change_pct: number;
   lookback_change_pct: number;
   previous_all_time_high: number;
+  ath_distance_pct?: number | null;
 }
 
 export interface IBounceCandidate {
@@ -49,6 +51,7 @@ export interface IBounceCandidate {
   open_close_change_pct: number | null;
   lookback_change_pct: number | null;
   previous_all_time_high: number | null;
+  ath_distance_pct?: number | null;
   qualifies: boolean;
   failed_checks: BounceFailedCheck[];
 }
@@ -71,6 +74,7 @@ export interface IBounceResults {
   market: 'US';
   date: string;
   lookback: number;
+  ath_threshold_pct?: number;
   whole_market: IBounceUniverse;
   macd_history: IBounceUniverse;
 }

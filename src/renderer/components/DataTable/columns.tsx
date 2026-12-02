@@ -3,26 +3,29 @@ import Chip from '@mui/material/Chip';
 import { GridColDef } from '@mui/x-data-grid';
 import { BounceFailedCheck, IBounceCandidate } from '../../../types';
 
-export const FAILED_CHECK_LABELS: Record<BounceFailedCheck, string> = {
+const FAILED_CHECK_LABELS: Record<BounceFailedCheck, string> = {
   lookback_negative: 'Lookback not negative',
   open_close_positive: 'Close ≤ open',
   ath_broken: 'Below ATH threshold',
   missing_history: 'Missing price history',
 };
 
-export const formatPrice = (value: unknown) => {
+const isBounceCandidate = (row: unknown): row is IBounceCandidate =>
+  typeof row === 'object' && row !== null && 'qualifies' in row;
+
+const formatPrice = (value: unknown) => {
   if (value === null || value === undefined || Number.isNaN(Number(value)))
     return '—';
   return Number(Number(value).toPrecision(6)).toLocaleString('en-US');
 };
 
-export const formatVolume = (value: unknown) => {
+const formatVolume = (value: unknown) => {
   if (value === null || value === undefined || Number.isNaN(Number(value)))
     return '—';
   return Number(value).toLocaleString('en-US');
 };
 
-export const formatPercentage = (value: unknown) => {
+const formatPercentage = (value: unknown) => {
   if (value === null || value === undefined || Number.isNaN(Number(value)))
     return '—';
   const num = Number(value);
@@ -115,13 +118,13 @@ const qualifiesColumn: GridColDef = {
   width: 240,
   sortable: false,
   renderCell: ({ row }) => {
-    const candidate = row as IBounceCandidate;
-    if (candidate.qualifies) {
+    if (!isBounceCandidate(row)) return null;
+    if (row.qualifies) {
       return <Chip label="Qualified" color="success" size="small" />;
     }
     return (
       <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-        {(candidate.failed_checks || []).map((check) => (
+        {(row.failed_checks || []).map((check) => (
           <Chip
             key={check}
             label={FAILED_CHECK_LABELS[check] ?? check}

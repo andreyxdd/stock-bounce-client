@@ -132,7 +132,7 @@ describe('main-process v2 IPC', () => {
     await handlers['get-bounce-results'](null, {
       date: '2026-10-27',
       lookback: 20,
-      q: ' AAPL ',
+      q: ' aapl ',
     });
     expect(mockedAxios.get).toHaveBeenLastCalledWith(
       'https://marketeye.example.test/api/stock-bounce/v2/results',

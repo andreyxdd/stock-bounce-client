@@ -1,7 +1,7 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import SkeletonLoader from 'tiny-skeleton-loader-react';
 import { Universe } from '../../../types';
 import useBounce from '../../hooks/useBounce';
@@ -18,7 +18,12 @@ function DataTable() {
   const activeUniverse = useStore((state) => state.activeUniverse);
   const selectedDate = useStore((state) => state.selectedDate);
   const lookback = useStore((state) => state.lookback);
+  const athThresholdPct = useStore((state) => state.athThresholdPct);
+  const filterKey = `${selectedDate ?? ''}-${lookback}-${athThresholdPct}`;
   const [appliedQuery, setAppliedQuery] = useState('');
+  useEffect(() => {
+    setAppliedQuery('');
+  }, [filterKey]);
   const {
     data,
     isLoading,
@@ -83,7 +88,9 @@ function DataTable() {
                 {selectedDate} · {lookback}-session lookback
               </Typography>
             </Box>
-            {isActive ? <TickerSearchForm onApply={setAppliedQuery} /> : null}
+            {isActive ? (
+              <TickerSearchForm key={filterKey} onApply={setAppliedQuery} />
+            ) : null}
             {isActive && isBusy ? (
               <div
                 role="status"

@@ -7,10 +7,11 @@ import {
 import useDates from './useDates';
 import useStore from './useStore';
 
-const useBounce = () => {
+const useBounce = (searchQuery = '') => {
   const selectedDate = useStore((state) => state.selectedDate);
   const lookback = useStore((state) => state.lookback);
   const athThresholdPct = useStore((state) => state.athThresholdPct);
+  const normalizedQuery = searchQuery.trim().toUpperCase();
   const { data: sessions } = useDates();
   const selectedSession = sessions?.find(
     (session) => session.date_string === selectedDate
@@ -24,7 +25,13 @@ const useBounce = () => {
   );
 
   const query = useQuery<IBounceResults, StockBounceError>(
-    ['stock-bounce-v2-results', selectedDate, lookback, athThresholdPct],
+    [
+      'stock-bounce-v2-results',
+      selectedDate,
+      lookback,
+      athThresholdPct,
+      normalizedQuery,
+    ],
     async () =>
       unwrapIpcResponse(
         await window.electronAPI.getBounceResults({
@@ -33,6 +40,7 @@ const useBounce = () => {
           ...(athThresholdPct > 0
             ? { ath_threshold_pct: athThresholdPct }
             : {}),
+          ...(normalizedQuery ? { q: normalizedQuery } : {}),
         })
       ),
     {

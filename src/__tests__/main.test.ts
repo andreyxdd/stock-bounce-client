@@ -124,6 +124,40 @@ describe('main-process v2 IPC', () => {
     expect(JSON.stringify(request?.params)).not.toContain('test-key');
   });
 
+  it('forwards q when provided and omits q when blank', async () => {
+    const payload = { schema_version: 2, market: 'US' };
+    mockedAxios.get.mockResolvedValue({ data: payload });
+    loadMain();
+
+    await handlers['get-bounce-results'](null, {
+      date: '2026-10-27',
+      lookback: 20,
+      q: ' AAPL ',
+    });
+    expect(mockedAxios.get).toHaveBeenLastCalledWith(
+      'https://marketeye.example.test/api/stock-bounce/v2/results',
+      {
+        params: { date: '2026-10-27', lookback: 20, q: 'AAPL' },
+        headers: { 'X-API-Key': 'test-key' },
+        timeout: 30_000,
+      }
+    );
+
+    await handlers['get-bounce-results'](null, {
+      date: '2026-10-27',
+      lookback: 20,
+      q: '   ',
+    });
+    expect(mockedAxios.get).toHaveBeenLastCalledWith(
+      'https://marketeye.example.test/api/stock-bounce/v2/results',
+      {
+        params: { date: '2026-10-27', lookback: 20, q: undefined },
+        headers: { 'X-API-Key': 'test-key' },
+        timeout: 30_000,
+      }
+    );
+  });
+
   it('keeps sessions paginated and header-authenticated', async () => {
     mockedAxios.get.mockResolvedValue({
       data: { items: [], next_cursor: 'next-page' },

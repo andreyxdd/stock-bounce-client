@@ -2,6 +2,7 @@ export interface IBounceRequest {
   date: string;
   lookback: number;
   ath_threshold_pct?: number;
+  q?: string;
 }
 
 export interface ISessionsRequest {
@@ -42,8 +43,9 @@ export interface IBounceRow {
 }
 
 export interface IBounceCandidate {
-  id: number;
+  id?: number;
   ticker: string;
+  rank?: number | null;
   open: number | null;
   high: number | null;
   close: number | null;

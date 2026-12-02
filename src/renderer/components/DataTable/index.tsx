@@ -1,58 +1,24 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import SkeletonLoader from 'tiny-skeleton-loader-react';
-import { ICoverage, Universe } from '../../../types';
+import { Universe } from '../../../types';
 import useBounce from '../../hooks/useBounce';
 import useStore from '../../hooks/useStore';
-import Table from './Table';
+import CoverageBanner from './CoverageBanner';
+import Table, { TickerSearchForm } from './Table';
 
 const labels: Record<Universe, string> = {
   whole_market: 'Whole Market',
   macd_history: 'MACD History',
 };
 
-const Coverage = ({ coverage }: { coverage: ICoverage }) => {
-  const skippedCount =
-    coverage.exclusions_count +
-    (coverage.unseeded_count && coverage.unseeded_count > 0
-      ? coverage.unseeded_count
-      : 0);
-
-  let message = 'Complete market coverage for this session.';
-  if (coverage.status === 'degraded') {
-    if (skippedCount > 0) {
-      const noun = skippedCount === 1 ? 'stock' : 'stocks';
-      message = `${skippedCount} ${noun} skipped due to incomplete price history — results may be partial.`;
-    } else {
-      message =
-        'Some historical stocks may be missing from this session — results may be partial.';
-    }
-  }
-
-  return (
-    <Alert
-      severity={coverage.status === 'degraded' ? 'warning' : 'info'}
-      role="note"
-      aria-label={`${coverage.status} coverage details`}
-      sx={{
-        mb: 1.5,
-        py: 0.5,
-        alignItems: 'center',
-        '& .MuiAlert-icon': { py: 0, mr: 1 },
-        '& .MuiAlert-message': { py: 0, fontSize: 13, lineHeight: 1.4 },
-      }}
-    >
-      {message}
-    </Alert>
-  );
-};
-
 function DataTable() {
   const activeUniverse = useStore((state) => state.activeUniverse);
   const selectedDate = useStore((state) => state.selectedDate);
   const lookback = useStore((state) => state.lookback);
+  const [appliedQuery, setAppliedQuery] = useState('');
   const {
     data,
     isLoading,
@@ -61,7 +27,7 @@ function DataTable() {
     error,
     isSuccess,
     hasValidInputs,
-  } = useBounce();
+  } = useBounce(appliedQuery);
   const isBusy = isLoading || isFetching;
   let announcement = '';
   if (isBusy) announcement = 'Loading Whole Market and MACD History results';
@@ -86,9 +52,6 @@ function DataTable() {
         const universeData = data?.[universe];
         const rows = universeData?.rows ?? [];
         const candidates = universeData?.candidates;
-        const hasAnyData =
-          rows.length > 0 ||
-          (Array.isArray(candidates) && candidates.length > 0);
 
         return (
           <Box
@@ -117,10 +80,10 @@ function DataTable() {
                 {labels[universe]}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {data?.date ?? selectedDate} · {data?.lookback ?? lookback}
-                -session lookback
+                {selectedDate} · {lookback}-session lookback
               </Typography>
             </Box>
+            {isActive ? <TickerSearchForm onApply={setAppliedQuery} /> : null}
             {isActive && isBusy ? (
               <div
                 role="status"
@@ -136,27 +99,18 @@ function DataTable() {
                 />
               </div>
             ) : null}
-            {isActive && !isBusy && universeData && hasAnyData ? (
-              <Table
-                rows={rows}
-                candidates={candidates}
-                label={labels[universe]}
-                banner={
-                  universeData.coverage ? (
-                    <Coverage coverage={universeData.coverage} />
-                  ) : null
-                }
-              />
-            ) : null}
-            {isActive && !isBusy && universeData && !hasAnyData ? (
+            {isActive && !isBusy && universeData ? (
               <>
                 {universeData.coverage ? (
-                  <Coverage coverage={universeData.coverage} />
+                  <CoverageBanner coverage={universeData.coverage} />
                 ) : null}
-                <Alert severity="info" role="status">
-                  No {labels[universe]} stocks qualified for this session and
-                  lookback. Try another supported combination.
-                </Alert>
+                <Table
+                  key={`${universe}-${appliedQuery}`}
+                  rows={rows}
+                  candidates={candidates}
+                  label={labels[universe]}
+                  appliedQuery={appliedQuery}
+                />
               </>
             ) : null}
           </Box>

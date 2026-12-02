@@ -188,7 +188,16 @@ describe('StockBounce US all-time-high screen', () => {
     expect(within(table).getByText('+5.00%')).toBeVisible();
     expect(within(table).getByText('−12.50%')).toBeVisible();
     expect(within(table).getByText('146')).toBeVisible();
-    expect(screen.getByText(/exact historical coverage/i)).toBeInTheDocument();
+    expect(within(table).getByText('1')).toBeVisible();
+    expect(
+      screen.getByText(/complete market coverage for this session/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/provenance:/i)).toBeNull();
+    expect(
+      screen.queryByText(/only sessions with complete v2 data/i)
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Qualified' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'All stocks' })).toBeNull();
 
     const macdTab = screen.getByRole('tab', { name: 'MACD History' });
     fireEvent.click(macdTab);
@@ -202,15 +211,14 @@ describe('StockBounce US all-time-high screen', () => {
     ).toBeNull();
     expect(
       screen.getByText(
-        /3 tickers excluded for missing history\. This list may be incomplete\./i
+        /3 stocks skipped due to incomplete price history — results may be partial\./i
       )
     ).toBeVisible();
-    expect(screen.getByText(/3 exclusions/i)).toBeVisible();
-    expect(screen.getByText(/unseeded exclusions: unknown/i)).toBeVisible();
+    expect(screen.queryByText(/unseeded exclusions/i)).toBeNull();
     expect(getBounceResults).toHaveBeenCalledTimes(1);
   });
 
-  it('distinguishes positive unseeded exclusions from unknown legacy metadata', async () => {
+  it('summarizes skipped stocks in plain English when degraded with exclusions and unseeded counts', async () => {
     const positiveCoverage = {
       ...results,
       data: {
@@ -219,6 +227,7 @@ describe('StockBounce US all-time-high screen', () => {
           ...results.data.whole_market,
           coverage: {
             ...results.data.whole_market.coverage,
+            status: 'degraded' as const,
             exclusions_count: 4,
             unseeded_count: 2,
           },
@@ -229,17 +238,18 @@ describe('StockBounce US all-time-high screen', () => {
     render(<App />);
 
     await screen.findByRole('grid', { name: 'Whole Market top 20' });
-    expect(screen.getByText(/4 exclusions/i)).toBeVisible();
     expect(
       screen.getByText(
-        /2 tickers excluded because all-time-high seeding is incomplete/i
+        /6 stocks skipped due to incomplete price history — results may be partial\./i
       )
     ).toBeVisible();
-    expect(screen.getByText(/unseeded exclusions: unknown/i)).not.toBeVisible();
+    expect(screen.queryByText(/provenance:/i)).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'MACD History' }));
     expect(
-      await screen.findByText(/unseeded exclusions: unknown/i)
+      await screen.findByText(
+        /3 stocks skipped due to incomplete price history — results may be partial\./i
+      )
     ).toBeVisible();
   });
 
@@ -331,12 +341,6 @@ describe('StockBounce US all-time-high screen', () => {
       within(panel).getByRole('heading', { name: 'Whole Market' })
     ).toBeVisible();
     expect(
-      within(panel).getByRole('button', { name: 'Qualified' })
-    ).toBeVisible();
-    expect(
-      within(panel).getByRole('button', { name: 'All stocks' })
-    ).toBeVisible();
-    expect(
       within(panel).getByText('2026-10-27 · 20-session lookback')
     ).toBeVisible();
     pending.resolve(emptyResults());
@@ -359,7 +363,9 @@ describe('StockBounce US all-time-high screen', () => {
     render(<App />);
 
     await screen.findByRole('grid', { name: 'Whole Market top 20' });
-    expect(screen.getByText(/exact historical coverage/i)).toBeVisible();
+    expect(
+      screen.getByText(/complete market coverage for this session/i)
+    ).toBeVisible();
 
     fireEvent.change(screen.getByLabelText('US trading session'), {
       target: { value: '2026-10-26' },
@@ -370,7 +376,9 @@ describe('StockBounce US all-time-high screen', () => {
         name: /loading whole market and macd history results/i,
       })
     ).toBeVisible();
-    expect(screen.getByText(/exact historical coverage/i)).toBeVisible();
+    expect(
+      screen.getByText(/complete market coverage for this session/i)
+    ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Whole Market' })).toBeVisible();
 
     refetchPending.resolve({
@@ -469,26 +477,18 @@ describe('StockBounce US all-time-high screen', () => {
     {
       provenance: 'archived_macd_membership',
       exclusions: 2,
-      membershipEstimated: false,
+      expected:
+        /2 stocks skipped due to incomplete price history — results may be partial\./i,
     },
     {
       provenance: 'partial_archived_macd_membership',
       exclusions: 0,
-      membershipEstimated: true,
-    },
-    {
-      provenance: 'unavailable_archived_macd_membership',
-      exclusions: 0,
-      membershipEstimated: true,
-    },
-    {
-      provenance: 'partial_archived_macd_membership',
-      exclusions: 2,
-      membershipEstimated: true,
+      expected:
+        /some historical stocks may be missing from this session — results may be partial\./i,
     },
   ])(
-    'labels $provenance coverage with $exclusions exclusions',
-    async ({ provenance, exclusions, membershipEstimated }) => {
+    'shows plain-English degraded coverage for $provenance with $exclusions exclusions',
+    async ({ provenance, exclusions, expected }) => {
       getBounceResults.mockResolvedValue({
         ok: true,
         data: {
@@ -507,21 +507,9 @@ describe('StockBounce US all-time-high screen', () => {
       render(<App />);
 
       await screen.findByRole('grid', { name: 'Whole Market top 20' });
-      expect(
-        Boolean(
-          screen.queryByText(/reconstructed membership may be incomplete/i)
-        )
-      ).toBe(membershipEstimated);
-      expect(
-        Boolean(
-          screen.queryByText(
-            new RegExp(
-              `${exclusions} tickers excluded for missing history`,
-              'i'
-            )
-          )
-        )
-      ).toBe(exclusions > 0);
+      expect(screen.getByText(expected)).toBeVisible();
+      expect(screen.queryByText(/provenance:/i)).toBeNull();
+      expect(screen.queryByText(/reconstructed membership/i)).toBeNull();
     }
   );
 
@@ -592,16 +580,21 @@ describe('StockBounce US all-time-high screen', () => {
     expect(within(table).getByText(/1[–-]10 of 12/)).toBeVisible();
   });
 
-  it('toggles between Qualified and All stocks and renders Qualifies column with failed_checks chips', async () => {
+  it('searches across all candidates with Qualifies chips and assigns 1-based rank even without row id', async () => {
+    const rowWithoutId = {
+      ...results.data.whole_market.rows[0],
+      id: undefined as unknown as number,
+    };
     getBounceResults.mockResolvedValue({
       ok: true,
       data: {
         ...results.data,
         whole_market: {
           ...results.data.whole_market,
+          rows: [rowWithoutId],
           candidates: [
             {
-              ...results.data.whole_market.rows[0],
+              ...rowWithoutId,
               qualifies: true,
               failed_checks: [],
             },
@@ -627,26 +620,30 @@ describe('StockBounce US all-time-high screen', () => {
     const qualifiedGrid = await screen.findByRole('grid', {
       name: 'Whole Market top 20',
     });
+    expect(within(qualifiedGrid).getByText('1')).toBeVisible();
     expect(within(qualifiedGrid).queryByText('MISS')).toBeNull();
     expect(
       within(qualifiedGrid).queryByRole('columnheader', { name: 'Qualifies' })
     ).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'All stocks' }));
+    const searchInput = screen.getByLabelText('Search ticker');
+    fireEvent.change(searchInput, { target: { value: 'MISS' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
-    const allGrid = await screen.findByRole('grid', {
-      name: 'Whole Market all stocks',
+    const searchGrid = await screen.findByRole('grid', {
+      name: 'Whole Market search results',
     });
     expect(
-      within(allGrid).getByRole('columnheader', { name: 'Qualifies' })
+      within(searchGrid).getByRole('columnheader', { name: 'Qualifies' })
     ).toBeVisible();
-    expect(within(allGrid).getByText('XYZ')).toBeVisible();
-    expect(within(allGrid).getByText('MISS')).toBeVisible();
-    expect(within(allGrid).getByText('missing_history')).toBeVisible();
-    expect(within(allGrid).getByText('ath_broken')).toBeVisible();
-    expect(within(allGrid).getAllByText('—').length).toBeGreaterThanOrEqual(1);
-    expect(within(allGrid).queryByText('0.00%')).toBeNull();
-    expect(within(allGrid).queryByText('+0.00%')).toBeNull();
+    expect(within(searchGrid).getByText('MISS')).toBeVisible();
+    expect(within(searchGrid).getByText('missing_history')).toBeVisible();
+    expect(within(searchGrid).getByText('ath_broken')).toBeVisible();
+    expect(within(searchGrid).getAllByText('—').length).toBeGreaterThanOrEqual(
+      2
+    );
+    expect(within(searchGrid).queryByText('0.00%')).toBeNull();
+    expect(within(searchGrid).queryByText('+0.00%')).toBeNull();
   });
 
   it('switches ATH proximity threshold tabs and refetches with ath_threshold_pct', async () => {
@@ -686,7 +683,48 @@ describe('StockBounce US all-time-high screen', () => {
     ).toBeVisible();
   });
 
-  it('falls back to rows without Qualifies column when candidates is empty in All mode', async () => {
+  it('uses All-time-high labels on wide viewports and ATH labels on narrow viewports', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: jest.fn().mockImplementation((query: string) => ({
+        matches: query === '(min-width:960px)',
+        media: query,
+        onchange: null,
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+      })),
+    });
+
+    try {
+      render(<App />);
+      await screen.findByRole('grid', { name: 'Whole Market top 20' });
+      expect(
+        screen.getByRole('tab', { name: '> All-time-high (0%)' })
+      ).toBeVisible();
+      expect(
+        screen.getByRole('tab', { name: 'Within 5% of All-time-high' })
+      ).toBeVisible();
+      expect(
+        screen.getByRole('tab', { name: 'Within 10% of All-time-high' })
+      ).toBeVisible();
+      expect(
+        screen.getByRole('tab', { name: 'Within 20% of All-time-high' })
+      ).toBeVisible();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
+
+  it('searches across rows without Qualifies column when candidates is empty', async () => {
     getBounceResults.mockResolvedValue({
       ok: true,
       data: {
@@ -702,7 +740,9 @@ describe('StockBounce US all-time-high screen', () => {
     const table = await screen.findByRole('grid', {
       name: 'Whole Market top 20',
     });
-    fireEvent.click(screen.getByRole('button', { name: 'All stocks' }));
+    const searchInput = screen.getByLabelText('Search ticker');
+    fireEvent.change(searchInput, { target: { value: 'XYZ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(within(table).getByText('XYZ')).toBeVisible();
     expect(
@@ -757,20 +797,47 @@ describe('StockBounce US all-time-high screen', () => {
     expect(screen.getByRole('button', { name: 'Clear' })).toBeVisible();
   });
 
-  it('uses non-qualified empty copy in All mode when no rows or candidates exist', async () => {
-    getBounceResults.mockResolvedValue(emptyResults());
+  it('allows searching candidates even when no stocks qualified', async () => {
+    getBounceResults.mockResolvedValue({
+      ok: true,
+      data: {
+        ...results.data,
+        whole_market: {
+          ...results.data.whole_market,
+          rows: [],
+          candidates: [
+            {
+              id: 1,
+              ticker: 'MISS',
+              open: 50,
+              high: 51,
+              close: 49,
+              volume: 50000,
+              open_close_change_pct: -2,
+              lookback_change_pct: -5,
+              previous_all_time_high: 60,
+              qualifies: false,
+              failed_checks: ['ath_broken'],
+            },
+          ],
+        },
+      },
+    });
     render(<App />);
 
     expect(
       await screen.findByText(/no whole market stocks qualified/i)
     ).toBeVisible();
 
-    fireEvent.click(screen.getByRole('button', { name: 'All stocks' }));
-    const emptyAlert = await screen.findByText(
-      /no whole market stocks available for this session/i
-    );
-    expect(emptyAlert).toBeVisible();
-    expect(emptyAlert).not.toHaveTextContent(/qualified/i);
+    const searchInput = screen.getByLabelText('Search ticker');
+    fireEvent.change(searchInput, { target: { value: 'MISS' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    const searchGrid = await screen.findByRole('grid', {
+      name: 'Whole Market search results',
+    });
+    expect(within(searchGrid).getByText('MISS')).toBeVisible();
+    expect(within(searchGrid).getByText('ath_broken')).toBeVisible();
   });
 });
 

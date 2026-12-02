@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { SyntheticEvent } from 'react';
 import {
   ATH_THRESHOLDS,
@@ -11,6 +12,7 @@ import useStore from '../hooks/useStore';
 
 function AthThresholdTabs() {
   const athThresholdPct = useStore((state) => state.athThresholdPct);
+  const isWide = useMediaQuery('(min-width:960px)');
 
   const handleChange = (_event: SyntheticEvent, newThreshold: AthThreshold) => {
     useStore.setState({ athThresholdPct: newThreshold });
@@ -28,7 +30,7 @@ function AthThresholdTabs() {
         {ATH_THRESHOLDS.map((threshold) => (
           <Tab
             key={threshold}
-            label={athThresholdLabel(threshold)}
+            label={athThresholdLabel(threshold, !isWide)}
             value={threshold}
           />
         ))}

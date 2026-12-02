@@ -8,9 +8,9 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { IBounceCandidate, IBounceRow } from '../../../types';
 
 type Props = {
-  rows: Array<IBounceRow | IBounceCandidate>;
+  rows: IBounceRow[];
+  candidates?: IBounceCandidate[];
   label: string;
-  showQualifies?: boolean;
 };
 
 const formatPrice = (value: unknown) => {
@@ -36,7 +36,7 @@ const formatPercentage = (value: unknown) => {
 };
 
 const buildColumns = (): GridColDef[] => [
-  { field: 'id', headerName: 'Rank', width: 70 },
+  { field: 'rank', headerName: 'Rank', width: 70 },
   {
     field: 'ticker',
     headerName: 'Ticker',
@@ -185,24 +185,47 @@ const TickerSearchForm = ({
   );
 };
 
-const Table = ({ rows, label, showQualifies = false }: Props) => {
+const Table = ({ rows, candidates, label }: Props) => {
   const [appliedQuery, setAppliedQuery] = useState('');
   const [page, setPage] = useState(0);
 
+  const trimmedQuery = appliedQuery.trim();
+  const hasCandidates = Array.isArray(candidates) && candidates.length > 0;
+  const isSearchingCandidates = Boolean(trimmedQuery && hasCandidates);
+
   useEffect(() => {
     setPage(0);
-  }, [rows, showQualifies]);
+  }, [rows, candidates]);
+
+  const rankByTicker = useMemo(() => {
+    const map = new Map<string, number>();
+    rows.forEach((row, index) => {
+      const explicitRank = (row as IBounceRow & { rank?: number }).rank;
+      map.set(
+        row.ticker,
+        typeof explicitRank === 'number' ? explicitRank : index + 1
+      );
+    });
+    return map;
+  }, [rows]);
 
   const visibleRows = useMemo(() => {
-    const q = appliedQuery.trim().toUpperCase();
-    if (!q) return rows;
-    return rows.filter((row) => row.ticker.toUpperCase().includes(q));
-  }, [rows, appliedQuery]);
+    const q = trimmedQuery.toUpperCase();
+    const source: Array<IBounceRow | IBounceCandidate> =
+      q && hasCandidates && candidates ? candidates : rows;
+    const filtered = q
+      ? source.filter((row) => row.ticker.toUpperCase().includes(q))
+      : source;
+    return filtered.map((row) => ({
+      ...row,
+      rank: rankByTicker.get(row.ticker) ?? '—',
+    }));
+  }, [rows, candidates, hasCandidates, trimmedQuery, rankByTicker]);
 
   const maxPage = Math.max(0, Math.ceil(visibleRows.length / 10) - 1);
   const safePage = Math.min(page, maxPage);
-  const trimmedQuery = appliedQuery.trim();
   const hasNoMatches = Boolean(trimmedQuery && visibleRows.length === 0);
+  const hasNoQualified = !trimmedQuery && rows.length === 0;
 
   const handleApplyQuery = (query: string) => {
     setAppliedQuery(query);
@@ -216,7 +239,14 @@ const Table = ({ rows, label, showQualifies = false }: Props) => {
         <Alert severity="info" role="status" sx={{ mb: 1.5 }}>
           No matching tickers for &quot;{trimmedQuery}&quot;.
         </Alert>
-      ) : (
+      ) : null}
+      {hasNoQualified ? (
+        <Alert severity="info" role="status" sx={{ mb: 1.5 }}>
+          No {label} stocks qualified for this session and lookback. Try another
+          supported combination.
+        </Alert>
+      ) : null}
+      {!hasNoMatches && !hasNoQualified ? (
         <div
           className="table-scroll"
           role="region"
@@ -227,10 +257,12 @@ const Table = ({ rows, label, showQualifies = false }: Props) => {
         >
           <DataGrid
             aria-label={
-              showQualifies ? `${label} all stocks` : `${label} top 20`
+              isSearchingCandidates
+                ? `${label} search results`
+                : `${label} top 20`
             }
             rows={visibleRows}
-            columns={showQualifies ? allStocksColumns : baseColumns}
+            columns={isSearchingCandidates ? allStocksColumns : baseColumns}
             getRowId={(row) => row.ticker}
             page={safePage}
             onPageChange={setPage}
@@ -242,13 +274,13 @@ const Table = ({ rows, label, showQualifies = false }: Props) => {
             density="compact"
           />
         </div>
-      )}
+      ) : null}
     </Box>
   );
 };
 
 Table.defaultProps = {
-  showQualifies: false,
+  candidates: undefined,
 };
 
 export default Table;

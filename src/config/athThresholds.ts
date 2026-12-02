@@ -2,9 +2,13 @@ export const ATH_THRESHOLDS = [0, 5, 10, 20] as const;
 
 export type AthThreshold = typeof ATH_THRESHOLDS[number];
 
-export const athThresholdLabel = (threshold: AthThreshold): string => {
-  if (threshold === 0) return '> ATH (0%)';
-  return `Within ${threshold}% of ATH`;
+export const athThresholdLabel = (
+  threshold: AthThreshold,
+  compact = false
+): string => {
+  const term = compact ? 'ATH' : 'All-time-high';
+  if (threshold === 0) return `> ${term} (0%)`;
+  return `Within ${threshold}% of ${term}`;
 };
 
 export const athThresholdSubtitle = (threshold: AthThreshold): string => {

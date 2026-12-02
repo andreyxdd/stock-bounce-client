@@ -1,61 +1,48 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { ReactNode, useState } from 'react';
+import { ReactNode } from 'react';
 import SkeletonLoader from 'tiny-skeleton-loader-react';
 import { ICoverage, Universe } from '../../../types';
 import useBounce from '../../hooks/useBounce';
 import useStore from '../../hooks/useStore';
 import Table from './Table';
 
-type ViewMode = 'qualified' | 'all';
-
 const labels: Record<Universe, string> = {
   whole_market: 'Whole Market',
   macd_history: 'MACD History',
 };
 
-const getUnseededLabel = (count: number | null) => {
-  if (count === null)
-    return 'Unseeded exclusions: unknown for this legacy snapshot.';
-  if (count > 0)
-    return `${count} tickers excluded because all-time-high seeding is incomplete.`;
-  return 'No unseeded exclusions.';
-};
-
 const Coverage = ({ coverage }: { coverage: ICoverage }) => {
-  const membershipEstimated =
-    coverage.status === 'degraded' &&
-    (coverage.exclusions_count === 0 ||
-      /^(partial|unavailable)_/.test(coverage.universe_provenance));
-  const notes = [
-    membershipEstimated && 'Reconstructed membership may be incomplete.',
-    coverage.exclusions_count > 0 &&
-      `${coverage.exclusions_count} tickers excluded for missing history. This list may be incomplete.`,
-  ].filter(Boolean);
-  const coverageLabel = notes.length
-    ? notes.join(' ')
-    : 'Exact historical coverage.';
+  const skippedCount =
+    coverage.exclusions_count +
+    (coverage.unseeded_count && coverage.unseeded_count > 0
+      ? coverage.unseeded_count
+      : 0);
+
+  let message = 'Complete market coverage for this session.';
+  if (coverage.status === 'degraded') {
+    if (skippedCount > 0) {
+      const noun = skippedCount === 1 ? 'stock' : 'stocks';
+      message = `${skippedCount} ${noun} skipped due to incomplete price history — results may be partial.`;
+    } else {
+      message =
+        'Some historical stocks may be missing from this session — results may be partial.';
+    }
+  }
 
   return (
     <Alert
       severity={coverage.status === 'degraded' ? 'warning' : 'info'}
       role="note"
       aria-label={`${coverage.status} coverage details`}
-      sx={{ mb: 2 }}
+      sx={{
+        mb: 1.5,
+        py: 0.25,
+        '& .MuiAlert-message': { py: 0.5, fontSize: 13 },
+      }}
     >
-      <strong>{coverageLabel}</strong>
-      <Box component="span" sx={{ display: 'block', mt: 0.5, fontSize: 12 }}>
-        Provenance: {coverage.universe_provenance}
-      </Box>
-      <Box component="span" sx={{ display: 'block', fontSize: 12 }}>
-        {coverage.exclusions_count} exclusions.
-      </Box>
-      <Box component="span" sx={{ display: 'block', fontSize: 12 }}>
-        {getUnseededLabel(coverage.unseeded_count)}
-      </Box>
+      {message}
     </Alert>
   );
 };
@@ -64,12 +51,6 @@ function DataTable() {
   const activeUniverse = useStore((state) => state.activeUniverse);
   const selectedDate = useStore((state) => state.selectedDate);
   const lookback = useStore((state) => state.lookback);
-  const [viewModeByUniverse, setViewModeByUniverse] = useState<
-    Record<Universe, ViewMode>
-  >({
-    whole_market: 'qualified',
-    macd_history: 'qualified',
-  });
   const {
     data,
     isLoading,
@@ -101,14 +82,11 @@ function DataTable() {
       content = (Object.keys(labels) as Universe[]).map((universe) => {
         const isActive = activeUniverse === universe;
         const universeData = data?.[universe];
-        const viewMode = viewModeByUniverse[universe];
-        const showAll = viewMode === 'all';
+        const rows = universeData?.rows ?? [];
         const candidates = universeData?.candidates;
-        const hasCandidates =
-          Array.isArray(candidates) && candidates.length > 0;
-        const useCandidates = showAll && hasCandidates;
-        const activeRows =
-          useCandidates && candidates ? candidates : universeData?.rows ?? [];
+        const hasAnyData =
+          rows.length > 0 ||
+          (Array.isArray(candidates) && candidates.length > 0);
 
         return (
           <Box
@@ -129,32 +107,13 @@ function DataTable() {
                 flexWrap: 'wrap',
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Typography
-                  variant="h6"
-                  component="h2"
-                  sx={{ m: 0, fontSize: 18 }}
-                >
-                  {labels[universe]}
-                </Typography>
-                <ToggleButtonGroup
-                  size="small"
-                  exclusive
-                  value={viewMode}
-                  aria-label={`${labels[universe]} view mode`}
-                  onChange={(_event, nextMode: ViewMode | null) => {
-                    if (nextMode) {
-                      setViewModeByUniverse((prev) => ({
-                        ...prev,
-                        [universe]: nextMode,
-                      }));
-                    }
-                  }}
-                >
-                  <ToggleButton value="qualified">Qualified</ToggleButton>
-                  <ToggleButton value="all">All stocks</ToggleButton>
-                </ToggleButtonGroup>
-              </Box>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{ m: 0, fontSize: 18 }}
+              >
+                {labels[universe]}
+              </Typography>
               <Typography variant="body2" color="text.secondary">
                 {data?.date ?? selectedDate} · {data?.lookback ?? lookback}
                 -session lookback
@@ -178,18 +137,17 @@ function DataTable() {
                 />
               </div>
             ) : null}
-            {isActive && !isBusy && universeData && activeRows.length > 0 ? (
+            {isActive && !isBusy && universeData && hasAnyData ? (
               <Table
-                rows={activeRows}
+                rows={rows}
+                candidates={candidates}
                 label={labels[universe]}
-                showQualifies={useCandidates}
               />
             ) : null}
-            {isActive && !isBusy && universeData && activeRows.length === 0 ? (
+            {isActive && !isBusy && universeData && !hasAnyData ? (
               <Alert severity="info" role="status">
-                {showAll
-                  ? `No ${labels[universe]} stocks available for this session.`
-                  : `No ${labels[universe]} stocks qualified for this session and lookback. Try another supported combination.`}
+                No {labels[universe]} stocks qualified for this session and
+                lookback. Try another supported combination.
               </Alert>
             ) : null}
           </Box>

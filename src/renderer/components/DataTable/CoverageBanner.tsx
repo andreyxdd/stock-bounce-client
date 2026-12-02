@@ -10,7 +10,7 @@ const CoverageBanner = ({ coverage }: { coverage: ICoverage }) => {
     if (skippedCount > 0) {
       const notIncluded =
         skippedCount === 1 ? '1 stock is' : `${skippedCount} stocks are`;
-      message = `${notIncluded} not included because we don't have their full price history for this date (for example: trading was halted, a day of data is missing, or the company is newly listed).`;
+      message = `${notIncluded} not included because we don't have their full price history for this date (for example: trading was halted, a day of data is missing, or the company is newly listed and its stock does not have enough data points in history).`;
     } else {
       message =
         'Some stocks may be missing from this session because their price history is incomplete.';
